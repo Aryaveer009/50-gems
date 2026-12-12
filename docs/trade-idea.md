@@ -16,6 +16,9 @@ Code: `src/gems/trade_idea.py`. Made-up example: `docs/examples/trade_idea.json`
 | `reasons` | Plain sentences a person can read |
 | `expected_r_after_costs` | Expected gain after costs, in units of the amount risked. Empty if not known. Never invent it |
 
+A wrong kind of value is refused: numbers must be normal numbers written as text, ids and
+reasons must be text, and each agent may answer only once.
+
 There is no quantity. Half B works out how many shares to buy from the risk limits.
 Buying only: there is no sell-first idea.
 
