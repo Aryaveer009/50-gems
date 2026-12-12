@@ -5,7 +5,7 @@ A practice trading platform for Indian shares, built by two people.
 
 ## Where we are
 
-Stage 0: set up. No strategy, risk engine or screen exists yet.
+Stage 1 started: Half B has a risk engine. No strategy, practice broker or screen exists yet.
 
 ## Run the tests
 
