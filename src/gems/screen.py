@@ -1,0 +1,60 @@
+"""The practice screen. Start it from the project folder (see README.md)."""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import streamlit as st
+
+from gems.demo import STORIES, Demo
+
+
+def rupees(value) -> str:
+    return "not yet" if value is None else f"₹{value:,.2f}"
+
+
+st.set_page_config(page_title="50 GEMS practice")
+st.title("50 GEMS: practice screen")
+st.warning("SAMPLE DATA. Made-up share and prices. Practice only: no real orders, no broker charges.")
+
+story = st.selectbox("Made-up price story", list(STORIES))
+if st.session_state.get("story") != story:
+    st.session_state.story = story
+    st.session_state.demo = Demo(story)
+demo = st.session_state.demo
+
+left, right = st.columns(2)
+left.button("Next price", on_click=demo.step, disabled=demo.done, type="primary")
+right.button("Start again", on_click=lambda: st.session_state.pop("story"))
+view = demo.view()
+
+st.subheader("The trade idea")
+a, b, c = st.columns(3)
+a.metric("Buy at", rupees(demo.idea.buy_price))
+b.metric("Stop", rupees(demo.idea.stop_price))
+c.metric("Target", rupees(demo.idea.target_price))
+
+st.subheader("Risk engine")
+if demo.decision.approved:
+    why = "; ".join(demo.decision.reasons)
+    st.success(f"Approved: {demo.decision.quantity} shares. {why[0].upper()}{why[1:]}.")
+else:
+    st.error("Blocked: " + "; ".join(demo.decision.reasons))
+
+st.subheader(f"Now ({view['time']} India time)")
+st.info(view["status"])
+a, b, c = st.columns(3)
+a.metric("Price", rupees(view["price"]))
+b.metric("Shares held", view["held"])
+c.metric("Shares with a stop", view["stopped"])
+a, b, c = st.columns(3)
+a.metric("Cash", rupees(view["cash"]))
+b.metric("Total value", rupees(view["total"]))
+c.metric("Result, before charges", rupees(view["result"]))
+
+st.subheader("Orders at the practice broker")
+if view["orders"]:
+    st.table(view["orders"])
+else:
+    st.write("No orders.")

@@ -23,3 +23,51 @@ Each item was tried on the code on 13 December.
 - `docs/history-test-rules.md` mentions "NSE tools". Which tools are they? Please confirm they do
   not scrape the NSE website (safety rule 9).
 - `docs/plan.md` says tests use `pytest`, but they use `unittest`. Which do we keep?
+
+## 13 December 2026, later
+- Done: risk engine (`src/gems/risk_engine.py`, `src/gems/risk_limits.py`) with tests. 38 tests pass
+  on a Mac. Each rule was also switched off in a copy, one at a time (32 in all), and a test failed
+  every time. It has only seen made-up numbers.
+- Next: practice broker. It must remember which ideas were handled, and update the account after
+  each approval, before the next idea is checked.
+- Blocked: nothing for the practice broker. The trade idea format is still not approved.
+
+### What the risk engine does not do yet
+- Share size uses buy price minus stop. Costs, slippage and a price jumping past the stop can make
+  a real loss bigger.
+- It does not know market opening time or holidays. It relies on the "market data is fresh" flag.
+- It does not apply "at least three families agree": we have not agreed when that starts.
+- The sector of each share is passed in by Half B. No list of sectors exists yet.
+- It reports "stop everything" after the 8% drop. The kill switch itself is stage 2.
+- The two real-money limits are read but not used, because real money is not built.
+
+### More requests
+5. Trade idea: add `bar_time`, the time of the price bar the idea came from, so Half B can tell
+   if the price behind it is old.
+6. For both of us: move "expected gain at least 0.15", "sell everything at 15:00" and "an idea
+   lasts 90 minutes" into `config/risk.yaml`. Today they are fixed in the risk engine.
+
+## 13 December 2026, practice broker
+- Done: practice broker (`src/gems/practice_broker.py`) and order handling
+  (`src/gems/execution.py`). A made-up trade now goes from idea to sold, with tests. 66 tests pass
+  on a Mac. 19 safety lines were broken one at a time in a copy; tests caught 18, and the other
+  changes nothing when removed.
+- Next: one screen. It needs Streamlit, which is not installed.
+- Blocked: nothing.
+
+### What the practice broker does not do yet
+- No charges or slippage, so its money results are not real performance.
+- Nothing is saved. A restart forgets which ideas were handled (stage 2: restart recovery).
+- It acts only when a price arrives or `sync` is called. Nothing calls `sync` on a clock yet.
+- One `Execution` covers one day. There is no start-of-next-day step.
+- There is no kill switch for the owner yet (stage 2). After the 8% drop it stops buying and sells,
+  and nothing releases it.
+
+## 13 December 2026, practice screen
+- Done: one screen (`src/gems/screen.py`) that plays made-up price stories from idea to sold.
+  68 tests pass on a Mac with Streamlit installed; without it, the screen test is skipped.
+  The "target" story was also clicked through in a browser. Windows is checked only by GitHub.
+- New shared files to agree on: `requirements.txt` (Streamlit), `.streamlit/config.toml` (only this
+  computer can open the screen), and the GitHub test run now installs `requirements.txt`.
+- Next: after Half A's breakout strategy, feed its ideas through this. Then stage 2 for Half B.
+- Blocked: stage 1 is only complete for Half B. No strategy makes the idea yet.
