@@ -46,3 +46,19 @@ Each item was tried on the code on 13 December.
    if the price behind it is old.
 6. For both of us: move "expected gain at least 0.15", "sell everything at 15:00" and "an idea
    lasts 90 minutes" into `config/risk.yaml`. Today they are fixed in the risk engine.
+
+## 13 December 2026, practice broker
+- Done: practice broker (`src/gems/practice_broker.py`) and order handling
+  (`src/gems/execution.py`). A made-up trade now goes from idea to sold, with tests. 66 tests pass
+  on a Mac. 19 safety lines were broken one at a time in a copy; tests caught 18, and the other
+  changes nothing when removed.
+- Next: one screen. It needs Streamlit, which is not installed.
+- Blocked: nothing.
+
+### What the practice broker does not do yet
+- No charges or slippage, so its money results are not real performance.
+- Nothing is saved. A restart forgets which ideas were handled (stage 2: restart recovery).
+- It acts only when a price arrives or `sync` is called. Nothing calls `sync` on a clock yet.
+- One `Execution` covers one day. There is no start-of-next-day step.
+- There is no kill switch for the owner yet (stage 2). After the 8% drop it stops buying and sells,
+  and nothing releases it.
