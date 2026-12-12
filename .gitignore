@@ -1,0 +1,27 @@
+# Keys and secrets (real keys belong in the .gems folder in your home folder)
+.env
+.env.*
+.gems/
+*.key
+*.pem
+*token*.json
+secrets.json
+secrets.yaml
+secrets.toml
+
+# Your own holdings and downloaded prices
+holdings*.csv
+/data/
+*.csv
+*.parquet
+*.db
+*.sqlite
+*.sqlite3
+
+# Python and computer files
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.DS_Store

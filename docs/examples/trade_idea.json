@@ -1,0 +1,15 @@
+{
+  "idea_id": "MADE-UP-0001",
+  "symbol": "SAMPLE",
+  "strategy": "breakout",
+  "buy_price": "100.00",
+  "stop_price": "98.50",
+  "target_price": "103.00",
+  "created_at": "2027-01-04T10:00:00+05:30",
+  "expires_at": "2027-01-04T11:30:00+05:30",
+  "agent_answers": [
+    {"agent": "made-up agent", "family": "technical", "answer": "abstain", "note": "Example only"}
+  ],
+  "reasons": ["Made-up example, not a real share or price"],
+  "expected_r_after_costs": null
+}
