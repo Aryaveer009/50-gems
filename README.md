@@ -41,6 +41,20 @@ Then each time:
 On Windows use `py -3.11` for the first line and `.venv\Scripts\python` in place of
 `.venv/bin/python`. Open http://127.0.0.1:8501 in your browser. Press Ctrl+C to stop it.
 
+## The kill switch
+
+The screen has two buttons that turn it on. It stays on, even after a restart, until you release it
+yourself in a terminal:
+
+```
+python3.11 src/gems/kill_switch.py status
+python3.11 src/gems/kill_switch.py on
+python3.11 src/gems/kill_switch.py sell-all
+python3.11 src/gems/kill_switch.py release
+```
+
+On Windows use `py -3.11` in place of `python3.11`. It is kept in the `data` folder, which git ignores.
+
 ## Read next
 
 - `docs/plan.md`: the plan, safety rules and who does what

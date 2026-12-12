@@ -1,9 +1,12 @@
 """The made-up stories end as they say, and the screen opens."""
 
 import importlib.util
+import os
+import tempfile
 import unittest
 from decimal import Decimal
 from pathlib import Path
+from unittest import mock
 
 from gems.demo import STORIES, Demo
 
@@ -53,6 +56,32 @@ class Stories(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec("streamlit"), "streamlit is not installed")
 class Screen(unittest.TestCase):
+    def setUp(self):
+        # A throwaway data folder, so tests never touch the real kill switch.
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.data = Path(folder.name)
+        patch = mock.patch.dict(os.environ, {"GEMS_DATA_DIR": folder.name})
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_the_stop_buttons(self):
+        from streamlit.testing.v1 import AppTest
+
+        app = AppTest.from_file(str(SCREEN), default_timeout=60).run()
+        app.button[0].click().run()  # buy is filled
+        app.button(key="sell_all").click().run()
+        self.assertIn("sell everything", app.error[0].value)
+        while not app.button[0].disabled:
+            app.button[0].click().run()
+        self.assertEqual(app.info[0].value, "Sold. Why: stop everything.")
+        self.assertEqual((self.data / "kill_switch.txt").read_text().strip(), "sell everything")
+
+        app.button[1].click().run()  # start again: the switch is still on
+        self.assertEqual(app.info[0].value, "No order was sent.")
+        self.assertFalse([b for b in app.button if "release" in b.label.lower()])
+        self.assertFalse(app.exception)
+
     def test_click_through_a_trade(self):
         from streamlit.testing.v1 import AppTest
 

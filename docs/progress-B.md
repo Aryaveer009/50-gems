@@ -85,3 +85,23 @@ Each item was tried on the code on 13 December.
 - `strategies/breakout.py` still has its own 90 minutes and 15:00. A test fails if they differ from
   `config/risk.yaml`. Should the strategy read them from the file?
 - An idea dated on a Sunday or at night is still approved: market hours and holidays are not built.
+
+## 13 December 2026, kill switch and restart recovery
+- Done: kill switch (`src/gems/kill_switch.py`), saving to SQLite (`src/gems/store.py`) and recovery
+  after a restart. Stop buttons on the screen. 124 tests pass on a Mac. 17 safety rules were broken
+  one at a time in a copy and a test failed each time.
+- Next: live price collection (stage 2). Also: starting a new day.
+- Blocked: live prices need a broker account.
+
+### Storage change, please both agree
+- One SQLite file in `data/`, holding the order handling's record as text. `data/` is not in git.
+
+### Limits of this work
+- Restarts are only tested with a practice broker that keeps running. The practice broker itself is
+  not saved.
+- The screen uses the kill switch but does not save trades.
+- A record from an earlier day blocks new buying: there is no "start a new day" step yet.
+- After the 8% drop, releasing the switch does not reset the high point, so the next check turns it
+  on again. We need to decide what the owner's release should do.
+- An order the broker showed once and can no longer find blocks trading. One it never showed is
+  still treated as not sent; a slow real broker could break this.

@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from gems.bars import BAR_LENGTH, INDIA, Bar
 from gems.execution import Execution
+from gems.kill_switch import KillSwitch
 from gems.practice_broker import PracticeBroker
 from gems.risk_limits import load_limits
 from gems.strategies.breakout import LOOKBACK, evaluate
@@ -55,7 +56,7 @@ def made_up_bars() -> list[Bar]:
 
 
 class Demo:
-    def __init__(self, name: str):
+    def __init__(self, name: str, switch: KillSwitch | None = None):
         story = STORIES[name]
         self.prices = story.prices
         self.steps_taken = 0
@@ -63,7 +64,7 @@ class Demo:
         self.idea = replace(evaluate(made_up_bars()), expected_r_after_costs=story.gain)
         self.now = self.idea.created_at + timedelta(seconds=story.delay)
         self.broker = PracticeBroker()
-        self.execution = Execution(self.broker, load_limits(), STARTING_CASH)
+        self.execution = Execution(self.broker, load_limits(), STARTING_CASH, switch)
         self.decision = self.execution.submit(self.idea, "MADE-UP SECTOR", self.now, story.fresh)
 
     @property
@@ -79,6 +80,11 @@ class Demo:
         self.now = self.idea.created_at + timedelta(seconds=seconds)
         self.price = Decimal(price)
         self.execution.on_price(SYMBOL, self.price, self.now)
+
+    def emergency_stop(self, sell_everything: bool = False) -> None:
+        """Turn the kill switch on and let the order handling act on it at once."""
+        self.execution.switch.engage(sell_everything)
+        self.execution.sync(self.now)
 
     def view(self) -> dict:
         """Everything the screen shows, read from the order handling."""
