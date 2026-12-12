@@ -5,7 +5,8 @@ A practice trading platform for Indian shares, built by two people.
 
 ## Where we are
 
-Stage 1 started: Half B has a risk engine and a practice broker. No strategy or screen exists yet.
+Stage 1 started: Half B has a risk engine, a practice broker and a practice screen (made-up prices).
+No strategy exists yet.
 
 ## Run the tests
 
@@ -20,6 +21,24 @@ On Windows:
 ```
 py -3.11 -m unittest
 ```
+
+## Open the practice screen
+
+In this folder, once:
+
+```
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+Then each time:
+
+```
+.venv/bin/python -m streamlit run src/gems/screen.py
+```
+
+On Windows use `py -3.11` for the first line and `.venv\Scripts\python` in place of
+`.venv/bin/python`. Open http://127.0.0.1:8501 in your browser. Press Ctrl+C to stop it.
 
 ## Read next
 

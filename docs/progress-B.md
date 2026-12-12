@@ -62,3 +62,12 @@ Each item was tried on the code on 13 December.
 - One `Execution` covers one day. There is no start-of-next-day step.
 - There is no kill switch for the owner yet (stage 2). After the 8% drop it stops buying and sells,
   and nothing releases it.
+
+## 13 December 2026, practice screen
+- Done: one screen (`src/gems/screen.py`) that plays made-up price stories from idea to sold.
+  68 tests pass on a Mac with Streamlit installed; without it, the screen test is skipped.
+  The "target" story was also clicked through in a browser. Windows is checked only by GitHub.
+- New shared files to agree on: `requirements.txt` (Streamlit), `.streamlit/config.toml` (only this
+  computer can open the screen), and the GitHub test run now installs `requirements.txt`.
+- Next: after Half A's breakout strategy, feed its ideas through this. Then stage 2 for Half B.
+- Blocked: stage 1 is only complete for Half B. No strategy makes the idea yet.
