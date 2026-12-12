@@ -29,6 +29,13 @@ def idea(**changes):
     return TradeIdea.from_dict(data)
 
 
+def forced(name, value):
+    """An idea holding a value the format now refuses, to check the engine blocks it too."""
+    bad_idea = idea()
+    object.__setattr__(bad_idea, name, value)
+    return bad_idea
+
+
 def account(**changes):
     state = AccountState(
         equity=Decimal(100000),
@@ -175,7 +182,8 @@ class SafetyChecks(Approval):
         self.assertBlocked(run(idea(expected_r_after_costs="0.14")), "below 0.15")
         for bad in (None, "Infinity", "-Infinity", "NaN", "-1"):
             with self.subTest(bad):
-                self.assertBlocked(run(idea(expected_r_after_costs=bad)), "unknown")
+                value = None if bad is None else Decimal(bad)
+                self.assertBlocked(run(forced("expected_r_after_costs", value)), "unknown")
 
 
 class MissingInformation(Approval):
@@ -211,7 +219,7 @@ class MissingInformation(Approval):
         self.assertBlocked(run(now=datetime(2027, 1, 4, 10, 1)), "time zone")
 
     def test_id_that_is_not_text(self):
-        self.assertBlocked(run(idea(idea_id=7)), "must be text")
+        self.assertBlocked(run(forced("idea_id", 7)), "must be text")
 
 
 class AgentsCannotOverride(Approval):

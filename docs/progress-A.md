@@ -13,3 +13,6 @@
 - Next: answer Half B's requests and questions in their `docs/progress-B.md`, and review their
   three pull requests.
 - Blocked: the trade idea format is not approved yet. History test rules still need approval.
+- Later: merged Half B's pull request 1. Made the four trade idea fixes on the branch
+  `half-a/trade-idea-fixes`. It must wait until pull requests 2 and 3 are in, because four of
+  their tests build the bad values that the format now refuses.
