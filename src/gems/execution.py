@@ -9,8 +9,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-from gems.risk_engine import (INDIA, SELL_EVERYTHING_AT, AccountState, Decision, Position,
-                              check)
+from gems.risk_engine import INDIA, AccountState, Decision, Position, check
 from gems.risk_limits import RiskLimits
 from gems.trade_idea import TradeIdea
 
@@ -169,8 +168,8 @@ class Execution:
             return "stop everything"
         if any(self.orders[i].filled for i in trade.stop_ids if i in self.orders):
             return "stop"
-        if now.astimezone(INDIA).time() >= SELL_EVERYTHING_AT:
-            return "15:00"
+        if now.astimezone(INDIA).time() >= self.limits.sell_everything_at:
+            return f"{self.limits.sell_everything_at:%H:%M}"
         if now >= trade.idea.expires_at:
             return "time limit"
         price = self.last_price.get(trade.idea.symbol)

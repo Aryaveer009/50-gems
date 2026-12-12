@@ -163,6 +163,10 @@ class SafetyChecks(Approval):
     def test_from_the_future(self):
         self.assertBlocked(run(now=at("2027-01-04T09:59:00+05:30")), "future")
 
+    def test_older_than_60_seconds(self):
+        self.assertTrue(run(now=at("2027-01-04T10:01:00+05:30")).approved)
+        self.assertBlocked(run(now=at("2027-01-04T10:01:01+05:30")), "seconds old")
+
     def test_lasting_longer_than_90_minutes(self):
         long_idea = idea(expires_at="2027-01-04T11:31:00+05:30")
         self.assertBlocked(run(long_idea), "90 minutes")
@@ -171,7 +175,7 @@ class SafetyChecks(Approval):
         self.assertBlocked(run(now=at("2027-01-05T10:01:00+05:30")), "another day")
 
     def test_no_new_buys_from_15_00_in_india(self):
-        late = idea(created_at="2027-01-04T14:00:00+05:30", expires_at="2027-01-04T15:30:00+05:30")
+        late = idea(created_at="2027-01-04T14:59:00+05:30", expires_at="2027-01-04T15:30:00+05:30")
         self.assertTrue(run(late, now=at("2027-01-04T14:59:59+05:30")).approved)
         self.assertBlocked(run(late, now=at("2027-01-04T15:00:00+05:30")), "15:00")
         # The same moment written in another time zone.

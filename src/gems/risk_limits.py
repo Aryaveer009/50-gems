@@ -4,6 +4,7 @@ The file is a flat list of "name: value" lines, so no YAML library is needed.
 """
 
 from dataclasses import dataclass, fields
+from datetime import time
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -28,6 +29,10 @@ class RiskLimits:
     live_trading_enabled: bool
     live_max_rupees_per_day: int
     live_hand_approved_buys_before_automatic: int
+    min_expected_r_after_costs: Decimal
+    oldest_idea_seconds: int
+    longest_idea_minutes: int
+    sell_everything_at: time
 
 
 # Settings the code can only handle one way. Anything else is refused.
@@ -44,6 +49,10 @@ def _value(name: str, kind: type, text: str):
         if text not in ("true", "false"):
             raise ValueError(f"{name} must be true or false, not {text!r}")
         return text == "true"
+    if kind is time:
+        if len(text) != 5 or text[2] != ":":
+            raise ValueError(f"{name} must be a time such as 15:00, not {text!r}")
+        return time.fromisoformat(text)  # raises ValueError for 25:00 and the like
     try:
         number = Decimal(text)
     except InvalidOperation:

@@ -19,6 +19,9 @@ Code: `src/gems/trade_idea.py`. Made-up example: `docs/examples/trade_idea.json`
 A wrong kind of value is refused: numbers must be normal numbers written as text, ids and
 reasons must be text, and each agent may answer only once.
 
+`created_at` is the end of the price bar the idea came from. The risk engine refuses an idea more
+than 60 seconds after that (`oldest_idea_seconds` in `config/risk.yaml`).
+
 There is no quantity. Half B works out how many shares to buy from the risk limits.
 Buying only: there is no sell-first idea.
 

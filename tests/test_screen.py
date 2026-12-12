@@ -20,12 +20,14 @@ def play(story):
 class Stories(unittest.TestCase):
     def test_every_story_ends_as_it_says(self):
         expected = {
-            "Price reaches the target": ("Sold. Why: target.", Decimal(498)),
-            "Price falls to the stop": ("Sold. Why: stop.", Decimal(-249)),
-            "Price jumps past the stop": ("Sold. Why: stop.", Decimal(-498)),
+            "Price reaches the target": ("Sold. Why: target.", Decimal("475.20")),
+            "Price falls to the stop": ("Sold. Why: stop.", Decimal("-237.60")),
+            "Price jumps past the stop": ("Sold. Why: stop.", Decimal("-574.20")),
             "Price never comes down to our buy": ("Nothing was bought. The unfilled buy was cancelled.", None),
-            "Time limit runs out": ("Sold. Why: time limit.", Decimal(166)),
+            "Time limit runs out": ("Sold. Why: time limit.", Decimal("138.60")),
             "Blocked: price data is old": ("No order was sent.", None),
+            "Blocked: the idea is too old": ("No order was sent.", None),
+            "Blocked: no expected gain (what the strategy really gives)": ("No order was sent.", None),
         }
         self.assertEqual(set(expected), set(STORIES))
         for story, (status, result) in expected.items():
@@ -33,6 +35,20 @@ class Stories(unittest.TestCase):
                 view = play(story)
                 self.assertEqual((view["status"], view["result"]), (status, result))
                 self.assertEqual(view["held"], 0)
+
+    def test_each_blocked_story_is_blocked_for_its_own_reason(self):
+        for story, words in (
+            ("Blocked: price data is old", "stale"),
+            ("Blocked: the idea is too old", "seconds old"),
+            ("Blocked: no expected gain (what the strategy really gives)", "expected gain"),
+        ):
+            with self.subTest(story):
+                reasons = Demo(story).decision.reasons
+                self.assertEqual(len(reasons), 1, reasons)
+                self.assertIn(words, reasons[0])
+
+    def test_the_idea_comes_from_the_strategy(self):
+        self.assertEqual(Demo("Price reaches the target").idea.strategy, "breakout")
 
 
 @unittest.skipUnless(importlib.util.find_spec("streamlit"), "streamlit is not installed")
@@ -46,7 +62,7 @@ class Screen(unittest.TestCase):
         self.assertIn("waiting", app.info[0].value)
 
         app.button[0].click().run()
-        self.assertEqual(app.info[0].value, "Holding 166 shares.")
+        self.assertEqual(app.info[0].value, "Holding 198 shares.")
         while not app.button[0].disabled:
             app.button[0].click().run()
         self.assertEqual(app.info[0].value, "Sold. Why: target.")
