@@ -43,7 +43,7 @@ Start small. A few agents that are tested beat 50 that are not. Do not create em
 - Python 3.11. Code must run on both Mac and Windows.
 - Keep it simple at first: SQLite for storage and a Streamlit dashboard. Move to PostgreSQL and a React dashboard only when we both agree it is needed.
 - Folders: `src/gems` (code), `config`, `docs`, `tests`.
-- Automated tests with `pytest` from the first day.
+- Automated tests with Python's built-in `unittest` from the first day.
 - AI language models only from stage 4, because they cost money.
 
 **How a paper trade is decided**

@@ -16,3 +16,9 @@
 - Later: merged Half B's pull request 1. Made the four trade idea fixes on the branch
   `half-a/trade-idea-fixes`. It must wait until pull requests 2 and 3 are in, because four of
   their tests build the bad values that the format now refuses.
+- Later: reviewed and merged pull requests 2, 3, 4 and 5. Added an end-to-end test
+  (`tests/test_stage1.py`): a breakout idea, with a made-up expected gain, goes from buy to sold.
+  `docs/plan.md` now says `unittest`.
+- Next: agree requests 5 and 6 and approve the trade idea format with Half B. Approve the history
+  test rules before any price history is downloaded. Then stage 2: real past prices.
+- Blocked: a 5-minute price source (needs a broker account).
