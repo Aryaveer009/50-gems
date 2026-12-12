@@ -11,7 +11,7 @@ Code: `src/gems/trade_idea.py`. Made-up example: `docs/examples/trade_idea.json`
 | `symbol` | Share symbol |
 | `strategy` | Which strategy saw the setup |
 | `buy_price`, `stop_price`, `target_price` | Rupees, written as text so no decimals are lost. Stop below buy, target above |
-| `created_at`, `expires_at` | Time with time zone. After `expires_at` the idea is dead |
+| `created_at`, `expires_at` | Time with time zone. Time limit. After `expires_at` there is no new buy, and anything held is sold |
 | `agent_answers` | Each agent: name, family, `for`, `against` or `abstain`, and a short note |
 | `reasons` | Plain sentences a person can read |
 | `expected_r_after_costs` | Expected gain after costs, in units of the amount risked. Empty if not known. Never invent it |

@@ -1,0 +1,35 @@
+# Strategy 1: breakout
+
+Code: `src/gems/strategies/breakout.py`. Demo on made-up prices: `python3.11 tools/demo_breakout.py`.
+**Not tested on real prices. Nothing shows it makes money.**
+
+## When it suggests a buy
+
+A 5-minute bar has just ended and:
+
+1. Its closing price is above the highest price of the 12 bars before it (one hour).
+2. The bar before it had not already broken out. Only the first one counts.
+3. All 14 bars it looks at are from the same day with none missing.
+4. It is before 15:00 India time.
+
+The first possible idea is at 10:25, if trading opens at 9:15.
+
+## What it suggests
+
+| | |
+|---|---|
+| Buy | The closing price of that bar |
+| Stop | 1.5 times the average bar range of those 12 bars below the buy price |
+| Target | Twice the stop distance above the buy price |
+| Time limit | 90 minutes, never past 15:00 |
+
+Stop and target are rounded to 0.05 rupees.
+
+It gives no expected gain, so the risk engine will block its ideas until something can
+work that out honestly.
+
+## Choices to settle before the history test
+
+- 12 bars is our choice. It has not been compared with anything, and must not be tuned on test data.
+- It can still suggest a buy at 14:55. Should there be an earlier last buying time?
+- The price step of 0.05 is assumed. Check the real step for each share with the broker.

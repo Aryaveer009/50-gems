@@ -4,3 +4,12 @@
 - Done: stage 0 set up on one Mac. Trade idea format drafted with tests.
 - Next: invite partner to the private GitHub repository. Then the breakout strategy on made-up prices.
 - Blocked: nothing. History test rules still need approval before any price history is downloaded.
+
+## 13 December 2026
+- Done: price bar format and the breakout strategy, with tests, on made-up prices only. Pushed
+  straight to `main` (agreed for this change). Checked in a temporary copy with Half B's three open
+  pull requests: all 80 tests pass together. With a MADE-UP expected gain a breakout idea goes from
+  buy to sold; without one the risk engine blocks it.
+- Next: answer Half B's requests and questions in their `docs/progress-B.md`, and review their
+  three pull requests.
+- Blocked: the trade idea format is not approved yet. History test rules still need approval.
