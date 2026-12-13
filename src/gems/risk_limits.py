@@ -34,6 +34,7 @@ class RiskLimits:
     oldest_price_seconds: int
     longest_idea_minutes: int
     sell_everything_at: time
+    market_opens_at: time
 
 
 # Settings the code can only handle one way. Anything else is refused.

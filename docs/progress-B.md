@@ -132,3 +132,20 @@ Each item was tried on the code on 13 December.
 - If the feed goes silent without reporting a lost connection, a bar with missing prices can be
   saved. Buying is still blocked, because the price is stale.
 - No market hours or holidays. The screen does not use live prices yet.
+
+## 13 December 2026, market hours and starting a new day
+- Done: no buying before 09:15 India time or at weekends. Bars from before 09:15 are ignored.
+  A finished day is now cleared, so the next day can trade. 159 tests pass on a Mac. 15 rules were
+  broken one at a time in a copy and a test failed each time.
+
+### Please both agree
+- New shared setting `market_opens_at: 09:15` in `config/risk.yaml`.
+- "3 losses in a row" and "8 buys a day" now start again at zero each day. The high point for the
+  8% drop carries over.
+- If anything is still open from an earlier day, the kill switch turns on (stop buying).
+
+### Limits of this work
+- Market holidays are not known, so a holiday on a weekday is not blocked. Special weekend sessions
+  are blocked.
+- A real broker may forget the day's orders overnight. The new day would then stay blocked, because
+  an old order cannot be found. Needs handling when a real broker is added.

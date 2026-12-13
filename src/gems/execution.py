@@ -2,7 +2,7 @@
 
 Rules from docs/plan.md: a stop under every filled share, unfilled buys are
 cancelled after 60 seconds, everything is sold by 15:00 India time.
-One Execution covers one trading day. Give it a store to survive a restart, and
+It starts a new day once the last one is finished. Give it a store to survive a restart, and
 a kill switch that lives in a file.
 """
 
@@ -74,6 +74,7 @@ class Execution:
         self.confirmed: set[str] = set()  # orders the broker has shown us at least once
         self.missing: set[str] = set()  # confirmed orders it cannot show now
         self.priced: set[str] = set()  # shares that have had a price since this start
+        self.past_ids: set[str] = set()  # ideas handled on earlier days
         saved = store.load() if store else None
         if saved:
             self._restore(saved)
@@ -89,6 +90,7 @@ class Execution:
             return
         self.store.save({
             "day": self.day,
+            "past_ids": sorted(self.past_ids),
             "starting_cash": str(self.starting_cash),
             "day_start_equity": str(self.day_start_equity),
             "peak_equity": str(self.peak_equity),
@@ -108,6 +110,7 @@ class Execution:
 
     def _restore(self, saved: dict) -> None:
         self.day = saved["day"]
+        self.past_ids = set(saved["past_ids"])
         self.starting_cash = Decimal(saved["starting_cash"])
         self.day_start_equity = Decimal(saved["day_start_equity"])
         self.peak_equity = Decimal(saved["peak_equity"])
@@ -198,7 +201,7 @@ class Execution:
             positions=tuple(positions),
             buys_today=len(self.trades),
             losses_in_a_row=self.losses_in_a_row,
-            seen_idea_ids=frozenset(self.trades),
+            seen_idea_ids=frozenset(self.trades) | self.past_ids,
             market_data_fresh=market_data_fresh,
             broker_connected=self.statuses_known,
             order_statuses_known=self.statuses_known,
@@ -212,8 +215,7 @@ class Execution:
         self.sync(now)
         today = now.astimezone(INDIA).date().isoformat()
         if self.day is not None and today != self.day:
-            return Decision(False, 0, ("the saved record is from another day; "
-                                       "starting a new day is not built yet",))
+            return Decision(False, 0, ("the record from another day is not finished",))
         decision = check(idea, sector, self.account_state(market_data_fresh), self.limits, now)
         if decision.stop_everything:
             self.switch.engage(sell_everything=True)
@@ -241,6 +243,7 @@ class Execution:
             raise ValueError("the time needs a time zone")
         if not self._refresh():
             return
+        self._start_new_day(now)
         equity = self.equity()
         self.peak_equity = max(self.peak_equity, equity)
         drop = (self.peak_equity - equity) * 100 / self.peak_equity
@@ -255,6 +258,23 @@ class Execution:
                     return
         self._refresh()
         self._save()
+
+    def _start_new_day(self, now: datetime) -> None:
+        """Clear the day's counts, but only when nothing is left open from before."""
+        today = now.astimezone(INDIA).date().isoformat()
+        if self.day is None or today <= self.day:
+            return
+        unfinished = any(not t.closed or self.held(t) for t in self.trades.values())
+        if unfinished or any(order.remaining for order in self.orders.values()):
+            self.switch.engage()  # something went wrong: the owner should look
+            return
+        self.starting_cash = self.day_start_equity = self.cash()
+        self.past_ids |= set(self.trades)
+        for record in (self.trades, self.orders, self.sent, self.confirmed,
+                       self.last_price, self.priced):
+            record.clear()
+        self.losses_in_a_row = 0
+        self.day = None
 
     def _exit_reason(self, trade: Trade, now: datetime) -> str | None:
         if self.halted:

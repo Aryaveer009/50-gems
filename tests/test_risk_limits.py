@@ -34,6 +34,7 @@ class RiskLimitsTest(unittest.TestCase):
         self.assertEqual(limits.min_expected_r_after_costs, Decimal("0.15"))
         self.assertEqual(limits.oldest_idea_seconds, 60)
         self.assertEqual(limits.oldest_price_seconds, 10)
+        self.assertEqual(limits.market_opens_at, time(9, 15))
         self.assertEqual(limits.longest_idea_minutes, 90)
         self.assertEqual(limits.sell_everything_at, time(15, 0))
 

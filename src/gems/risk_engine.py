@@ -137,6 +137,10 @@ def check(
     india_now = now.astimezone(INDIA)
     if idea.created_at.astimezone(INDIA).date() != india_now.date():
         reasons.append("the idea is from another day")
+    if india_now.weekday() >= 5:
+        reasons.append("the market is closed at weekends")
+    if india_now.time() < limits.market_opens_at:
+        reasons.append(f"it is before {limits.market_opens_at:%H:%M} India time, the market is not open")
     if india_now.time() >= limits.sell_everything_at:
         reasons.append(f"it is {limits.sell_everything_at:%H:%M} India time or later")
 
