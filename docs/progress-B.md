@@ -149,3 +149,13 @@ Each item was tried on the code on 13 December.
   are blocked.
 - A real broker may forget the day's orders overnight. The new day would then stay blocked, because
   an old order cannot be found. Needs handling when a real broker is added.
+
+## 14 December 2026, price chart on the practice screen
+- Done: candle chart with target, buy and stop lines, and marks where the bot bought and sold
+  (`src/gems/chart.py`). Made-up prices only. 163 tests pass on a Mac. Checked in a browser in light
+  and dark. Uses `altair`, which Streamlit already installs.
+- Next: show real prices in it, once a broker is connected.
+
+### Please both agree
+- The long-term aim discussed: a platform with live charts for Indian shares first, other markets
+  much later. This adds to the plan, so both should agree before more is built.

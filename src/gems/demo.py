@@ -61,11 +61,15 @@ class Demo:
         self.prices = story.prices
         self.steps_taken = 0
         self.price = None
+        self.seen_prices: list[dict] = []  # for the chart
+        self.fills: list[dict] = []  # what the broker filled, and when we saw it
+        self._seen_fills: dict[str, tuple] = {}
         self.idea = replace(evaluate(made_up_bars()), expected_r_after_costs=story.gain)
         self.now = self.idea.created_at + timedelta(seconds=story.delay)
         self.broker = PracticeBroker()
         self.execution = Execution(self.broker, load_limits(), STARTING_CASH, switch)
         self.decision = self.execution.submit(self.idea, "MADE-UP SECTOR", self.now, story.fresh)
+        self._note_fills()
 
     @property
     def done(self) -> bool:
@@ -80,11 +84,44 @@ class Demo:
         self.now = self.idea.created_at + timedelta(seconds=seconds)
         self.price = Decimal(price)
         self.execution.on_price(SYMBOL, self.price, self.now)
+        self.seen_prices.append({"time": self.now, "price": self.price})
+        self._note_fills()
 
     def emergency_stop(self, sell_everything: bool = False) -> None:
         """Turn the kill switch on and let the order handling act on it at once."""
         self.execution.switch.engage(sell_everything)
         self.execution.sync(self.now)
+        self._note_fills()
+
+    def _note_fills(self) -> None:
+        """Remember anything newly filled, at the price the broker says it got."""
+        for order in self.broker.orders.values():
+            filled, value = self._seen_fills.get(order.client_id, (0, Decimal(0)))
+            if order.filled > filled:
+                shares = order.filled - filled
+                self.fills.append({
+                    "time": self.now,
+                    "side": "Bought" if order.side == "buy" else "Sold",
+                    "shares": shares,
+                    "price": (order.value - value) / shares,
+                })
+                self._seen_fills[order.client_id] = (order.filled, order.value)
+
+    def chart(self) -> dict:
+        """What the price chart shows. All of it is made up."""
+        longest = max((seconds for seconds, _ in self.prices), default=0)
+        return {
+            "bars": made_up_bars(),
+            "prices": list(self.seen_prices),
+            "fills": list(self.fills),
+            "levels": [
+                ("Target", self.idea.target_price),
+                ("Buy at", self.idea.buy_price),
+                ("Stop", self.idea.stop_price),
+            ],
+            # The story's last moment, so the chart does not jump at every step.
+            "until": self.idea.created_at + timedelta(seconds=longest),
+        }
 
     def view(self) -> dict:
         """Everything the screen shows, read from the order handling."""

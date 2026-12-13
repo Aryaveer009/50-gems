@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import streamlit as st
 
+from gems.chart import price_chart
 from gems.demo import STORIES, Demo
 from gems.kill_switch import default_switch
 
@@ -28,6 +29,20 @@ demo = st.session_state.demo
 left, right = st.columns(2)
 left.button("Next price", on_click=demo.step, disabled=demo.done, type="primary")
 right.button("Start again", on_click=lambda: st.session_state.pop("story"))
+
+st.subheader("Price chart (made-up prices)")
+data = demo.chart()
+st.altair_chart(price_chart(data), width="stretch")
+st.caption(
+    "Each candle is 5 minutes: blue rose, red fell, grey stayed flat. Grey dots are single "
+    "prices after the idea. Green triangles are what the bot bought and sold."
+)
+with st.expander("The candles as a table"):
+    st.table([
+        {"From": f"{bar.start:%H:%M}", "Open": f"{bar.open}", "High": f"{bar.high}",
+         "Low": f"{bar.low}", "Close": f"{bar.close}"}
+        for bar in data["bars"]
+    ])
 
 st.subheader("Kill switch")
 switch = demo.execution.switch
