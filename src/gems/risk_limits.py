@@ -31,6 +31,7 @@ class RiskLimits:
     live_hand_approved_buys_before_automatic: int
     min_expected_r_after_costs: Decimal
     oldest_idea_seconds: int
+    oldest_price_seconds: int
     longest_idea_minutes: int
     sell_everything_at: time
 

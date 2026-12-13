@@ -105,3 +105,30 @@ Each item was tried on the code on 13 December.
   on again. We need to decide what the owner's release should do.
 - An order the broker showed once and can no longer find blocks trading. One it never showed is
   still treated as not sent; a slow real broker could break this.
+
+## 13 December 2026, price collection (no broker connected yet)
+- Done: `price_feed.py` (live prices into 5-minute bars, stale check), `bar_store.py` (bars saved in
+  `data/`) and `live.py` (prices to bars to strategy to orders). 147 tests pass on a Mac. 19 rules
+  were broken one at a time in a copy and a test failed each time. All prices are made up.
+- A bar with a known break in the connection is thrown away. The strategy already refuses a gap.
+- Next: connect a broker's live feed. Blocked: each of us needs our own broker account and token,
+  kept in `~/.gems`.
+
+### Please both agree
+- New shared setting `oldest_price_seconds: 10` in `config/risk.yaml`. 10 is a starting guess. A share
+  that has not traded for 10 seconds counts as stale.
+
+### Broker choice (pages read 13 December 2026)
+- **Fyers' API terms say its data may not be used for paper trading or for developing technical
+  tools.** This project does both. https://fyers.in/terms-and-conditions-api
+- Upstox allows paper trading, backtesting and keeping the data, for your own private use only.
+  https://upstox.com/developer/api-documentation/api-usage-policy/
+- So we should not share downloaded or collected prices with each other, or show them to anyone else.
+- Upstox has a read-only "Analytics Token": valid one year, cannot place orders.
+  https://upstox.com/developer/api-documentation/analytics-token/
+- To check before stage 4: whether sending Upstox prices to an outside AI model counts as sharing.
+
+### Limits of this work
+- If the feed goes silent without reporting a lost connection, a bar with missing prices can be
+  saved. Buying is still blocked, because the price is stale.
+- No market hours or holidays. The screen does not use live prices yet.
