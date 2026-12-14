@@ -1,6 +1,6 @@
 # 50 GEMS: history test rules on Indian prices (Gate 1)
 
-**Status: DRAFT, not approved.** Written 12 December 2026, changed 14 December to match the code. It is for stage 2.
+**Status: approved by Half A, waiting for Half B.** Written 12 December 2026, last changed 15 December. It is for stage 2.
 Do not download the 5-minute history until this is approved.
 
 **Already seen:** while checking the NSE tools, one month of RELIANCE daily prices
@@ -59,11 +59,13 @@ Results for single strategies, agents or shares are shown for information only. 
 ## 7. Judged once
 
 - Check the data for gaps and wrong prices **before** looking at any result.
+- If a share is missing any 5-minute price bar between 09:15 and 15:05, leave that share out for
+  the whole day, and report how many were left out.
 - Run once. A rerun is allowed only for a real bug, and the bug and both results are written down.
 - **If it fails:** stop. No new versions on these dates. Real money stays off.
 - **If it passes:** it only earns practice trading. It does not allow real money.
 
 ## Approval
 
-- Half A: ________  date: ______
+- Half A: Aryaveer009  date: 15 December 2026
 - Half B (has read it): ________  date: ______
