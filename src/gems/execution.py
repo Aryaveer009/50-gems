@@ -342,5 +342,16 @@ class Execution:
             return
         sales = [self.orders[i] for i in trade.stop_ids + trade.sell_ids if i in self.orders]
         trade.exit_reason = trade.exit_reason or "stop"
-        lost = sum(o.value for o in sales) < buy.value
-        self.losses_in_a_row = self.losses_in_a_row + 1 if lost else 0
+        sold = sum(o.value for o in sales)
+        self.losses_in_a_row = self.losses_in_a_row + 1 if sold < buy.value else 0
+        if self.store:
+            self.store.record_trade({
+                "idea_id": trade.idea.idea_id,
+                "day": trade.sent_at.astimezone(INDIA).date().isoformat(),
+                "symbol": trade.idea.symbol,
+                "strategy": trade.idea.strategy,
+                "shares": buy.filled,
+                "bought": str(buy.value),
+                "sold": str(sold),
+                "exit_reason": trade.exit_reason,
+            })

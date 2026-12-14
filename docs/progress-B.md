@@ -166,3 +166,30 @@ Each item was tried on the code on 13 December.
 - Next: connect a broker's live feed (needs our own Upstox accounts).
 - Open: history test rules need both approvals. Also to agree: what releasing the kill switch does
   after the 8% drop, and the 10-second stale limit.
+
+## 14 December 2026, clean-day checker
+- Done: `collection_report.py` says which saved days have every 5-minute bar, for Gate 1's
+  "10 clean days". 187 tests pass on a Mac. 11 rules were broken one at a time in a copy and a test
+  failed each time.
+- Run: `python src/gems/collection_report.py SHARE1 SHARE2 ...`
+- Next: connect the Upstox live feed (needs our own accounts).
+
+### Please both agree
+- What "clean" means: every watched share has every bar from 09:15 to 15:00 on a weekday. The plan
+  does not say. Also whether the 10 days must be in a row (today they need not be).
+
+### Limits of this work
+- A saved bar that missed some prices, because the feed went silent, still counts.
+
+## 14 December 2026, record of practice trades
+- Done: every finished practice trade is now written to the saved file for good, so starting a new
+  day no longer loses it. `python src/gems/trade_record.py` lists them. 193 tests pass on a Mac.
+  9 rules were broken one at a time in a copy and a test failed each time.
+- Next: connect the Upstox live feed (needs our own accounts).
+
+### Storage change, please both agree
+- A second table, `finished_trades`, in the same SQLite file.
+
+### Limits of this work
+- Money is shown before charges and taxes. The real rates are not written down yet.
+- The practice screen does not save trades, so the made-up stories never enter the record.
