@@ -113,6 +113,31 @@ class Session(unittest.TestCase):
         self.session.on_tick(Tick("SAMPLE", D("100.00"), at("10:25:02"), 1), at("10:25:40"))
         self.assertEqual([o.filled for o in self.broker.orders.values()], [0])
 
+    def holding(self):
+        """Bought, with the newest price at 10:25:30."""
+        self.breakout()
+        self.finish_bar()
+        self.price("100.90", at("10:25:02"))
+        self.price("101.00", at("10:25:30"))
+        ((idea, _),) = self.session.decisions
+        return self.session.execution.trades[idea.idea_id]
+
+    def test_a_price_that_arrives_late_never_sells(self):
+        # One from the target side and one from the stop side, both still under 10 seconds old.
+        for value in ("103.30", "99.00"):
+            with self.subTest(value):
+                self.setUp()  # clean: no bars saved by the other case
+                trade = self.holding()
+                self.session.on_tick(Tick("SAMPLE", D(value), at("10:25:25"), 1), at("10:25:31"))
+                self.assertIsNone(trade.exit_reason)
+                self.assertEqual(self.session.execution.held(trade), 198)
+
+    def test_a_late_price_from_the_last_bar_is_not_used(self):
+        trade = self.holding()
+        self.session.on_tick(Tick("SAMPLE", D("99.00"), at("10:24:59"), 1), at("10:25:31"))
+        self.assertEqual(self.feed.late_prices, 1)
+        self.assertEqual(self.session.execution.held(trade), 198)
+
     def test_the_clock_alone_cancels_an_unfilled_buy(self):
         self.breakout()
         self.finish_bar()
