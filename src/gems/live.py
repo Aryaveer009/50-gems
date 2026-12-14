@@ -31,7 +31,9 @@ class PracticeSession:
         if self.feed.listening_since is None:
             return
         # Orders first, so a stop is not kept waiting while the strategy thinks.
-        if self.feed.fresh(tick.symbol, now):
+        # A price that arrived late is not the current price, however recent it is.
+        newest = self.feed.latest.get(tick.symbol) is tick
+        if newest and self.feed.fresh(tick.symbol, now):
             self.execution.on_price(tick.symbol, tick.price, now)
         for bar in finished:
             self._bar_finished(bar, now)

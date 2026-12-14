@@ -159,3 +159,10 @@ Each item was tried on the code on 13 December.
 ### Please both agree
 - The long-term aim discussed: a platform with live charts for Indian shares first, other markets
   much later. This adds to the plan, so both should agree before more is built.
+
+## 14 December 2026, late prices
+- Done: fixed the bug noted on pull request 11. A price that arrives late is no longer passed to
+  order handling as the current price. 181 tests pass on a Mac.
+- Next: connect a broker's live feed (needs our own Upstox accounts).
+- Open: history test rules need both approvals. Also to agree: what releasing the kill switch does
+  after the 8% drop, and the 10-second stale limit.
