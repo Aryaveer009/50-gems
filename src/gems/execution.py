@@ -2,13 +2,16 @@
 
 Rules from docs/plan.md: a stop under every filled share, unfilled buys are
 cancelled after 60 seconds, everything is sold by 15:00 India time.
-One Execution covers one trading day and keeps nothing on disk yet.
+One Execution covers one trading day. Give it a store to survive a restart, and
+a kill switch that lives in a file.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
 
+from gems.kill_switch import SELL_EVERYTHING, KillSwitch
+from gems.practice_broker import Order
 from gems.risk_engine import INDIA, AccountState, Decision, Position, check
 from gems.risk_limits import RiskLimits
 from gems.trade_idea import TradeIdea
@@ -33,8 +36,27 @@ class Trade:
         return f"{self.idea.idea_id}:buy"
 
 
+def _idea_to_dict(idea: TradeIdea) -> dict:
+    """The same shape TradeIdea.from_dict reads."""
+    expected = idea.expected_r_after_costs
+    return {
+        "idea_id": idea.idea_id,
+        "symbol": idea.symbol,
+        "strategy": idea.strategy,
+        "buy_price": str(idea.buy_price),
+        "stop_price": str(idea.stop_price),
+        "target_price": str(idea.target_price),
+        "created_at": idea.created_at.isoformat(),
+        "expires_at": idea.expires_at.isoformat(),
+        "agent_answers": [asdict(answer) for answer in idea.agent_answers],
+        "reasons": list(idea.reasons),
+        "expected_r_after_costs": None if expected is None else str(expected),
+    }
+
+
 class Execution:
-    def __init__(self, broker, limits: RiskLimits, starting_cash: Decimal):
+    def __init__(self, broker, limits: RiskLimits, starting_cash: Decimal,
+                 switch: KillSwitch | None = None, store=None):
         self.broker = broker
         self.limits = limits
         self.starting_cash = starting_cash
@@ -46,7 +68,64 @@ class Execution:
         self.last_price: dict[str, Decimal] = {}
         self.losses_in_a_row = 0
         self.statuses_known = True
-        self.halted = False  # set by the 8% drop; nothing here releases it
+        self.switch = switch or KillSwitch()
+        self.store = store
+        self.day: str | None = None  # the India date of the first buy
+        self.confirmed: set[str] = set()  # orders the broker has shown us at least once
+        self.missing: set[str] = set()  # confirmed orders it cannot show now
+        self.priced: set[str] = set()  # shares that have had a price since this start
+        saved = store.load() if store else None
+        if saved:
+            self._restore(saved)
+
+    @property
+    def halted(self) -> bool:
+        return self.switch.state() == SELL_EVERYTHING
+
+    # ---- remembering across restarts ----
+
+    def _save(self) -> None:
+        if not self.store:
+            return
+        self.store.save({
+            "day": self.day,
+            "starting_cash": str(self.starting_cash),
+            "day_start_equity": str(self.day_start_equity),
+            "peak_equity": str(self.peak_equity),
+            "losses_in_a_row": self.losses_in_a_row,
+            "last_price": {symbol: str(price) for symbol, price in self.last_price.items()},
+            "sent": sorted(self.sent),
+            "confirmed": sorted(self.confirmed),
+            "orders": [
+                {**asdict(o), "price": None if o.price is None else str(o.price), "value": str(o.value)}
+                for o in self.orders.values()
+            ],
+            "trades": [
+                {**asdict(t), "idea": _idea_to_dict(t.idea), "sent_at": t.sent_at.isoformat()}
+                for t in self.trades.values()
+            ],
+        })
+
+    def _restore(self, saved: dict) -> None:
+        self.day = saved["day"]
+        self.starting_cash = Decimal(saved["starting_cash"])
+        self.day_start_equity = Decimal(saved["day_start_equity"])
+        self.peak_equity = Decimal(saved["peak_equity"])
+        self.losses_in_a_row = saved["losses_in_a_row"]
+        self.last_price = {s: Decimal(p) for s, p in saved["last_price"].items()}
+        self.sent = set(saved["sent"])
+        self.confirmed = set(saved["confirmed"])
+        for o in saved["orders"]:
+            price = None if o["price"] is None else Decimal(o["price"])
+            self.orders[o["client_id"]] = Order(**{**o, "price": price, "value": Decimal(o["value"])})
+        for saved_trade in saved["trades"]:
+            trade = Trade(**{
+                **saved_trade,
+                "idea": TradeIdea.from_dict(saved_trade["idea"]),
+                "sent_at": datetime.fromisoformat(saved_trade["sent_at"]),
+            })
+            self.trades[trade.idea.idea_id] = trade
+        self.statuses_known = False  # until the broker has been read again
 
     # ---- reading the broker ----
 
@@ -54,21 +133,27 @@ class Execution:
         """Read every order back. Accepted is not filled."""
         try:
             self.broker.get("connection-check")  # also when we have no orders
+            missing = set()
             for order_id in list(self.sent):
                 order = self.broker.get(order_id)
-                if order is None:  # it never arrived
+                if order is not None:
+                    self.orders[order_id] = order
+                    self.confirmed.add(order_id)
+                elif order_id in self.confirmed:
+                    missing.add(order_id)  # it did exist: unknown, so never send it again
+                else:  # it never arrived
                     self.sent.discard(order_id)
                     self.orders.pop(order_id, None)
-                else:
-                    self.orders[order_id] = order
         except ConnectionError:
             self.statuses_known = False
             return False
-        self.statuses_known = True
+        self.missing = missing
+        self.statuses_known = not missing
         return True
 
     def _send(self, order_id, symbol, side, quantity, kind, price=None):
         self.sent.add(order_id)  # remember it first, in case the reply is lost
+        self._save()  # on disk before it leaves, in case the program stops here
         try:
             self.broker.place(order_id, symbol, side, quantity, kind, price)
         except ConnectionError:
@@ -89,11 +174,11 @@ class Execution:
         return money
 
     def equity(self) -> Decimal:
-        return self.cash() + sum(
-            self.held(t) * self.last_price[t.idea.symbol]
-            for t in self.trades.values()
-            if self.held(t)
-        )
+        return self.cash() + sum(self.held(t) * self._worth(t) for t in self.trades.values())
+
+    def _worth(self, trade: Trade) -> Decimal:
+        """Last price seen. A buy can fill while we are off, before any price."""
+        return self.last_price.get(trade.idea.symbol, trade.idea.buy_price)
 
     def account_state(self, market_data_fresh: bool) -> AccountState:
         positions, set_aside = [], Decimal(0)
@@ -102,7 +187,7 @@ class Execution:
             unfilled = buy.remaining * buy.price if buy else Decimal(0)
             set_aside += unfilled
             held = self.held(trade)
-            value = unfilled + (held * self.last_price[trade.idea.symbol] if held else 0)
+            value = unfilled + held * self._worth(trade)
             if value:
                 positions.append(Position(trade.idea.symbol, trade.sector, value))
         return AccountState(
@@ -117,7 +202,7 @@ class Execution:
             market_data_fresh=market_data_fresh,
             broker_connected=self.statuses_known,
             order_statuses_known=self.statuses_known,
-            kill_switch_on=self.halted,
+            kill_switch_on=self.switch.state() is not None,
         )
 
     # ---- acting ----
@@ -125,14 +210,20 @@ class Execution:
     def submit(self, idea: TradeIdea, sector: str, now: datetime,
                market_data_fresh: bool) -> Decision:
         self.sync(now)
+        today = now.astimezone(INDIA).date().isoformat()
+        if self.day is not None and today != self.day:
+            return Decision(False, 0, ("the saved record is from another day; "
+                                       "starting a new day is not built yet",))
         decision = check(idea, sector, self.account_state(market_data_fresh), self.limits, now)
         if decision.stop_everything:
-            self.halted = True
+            self.switch.engage(sell_everything=True)
         if decision.approved:
+            self.day = today
             trade = Trade(idea, sector, now)
             self.trades[idea.idea_id] = trade
             self._send(trade.buy_id, idea.symbol, "buy", decision.quantity, "limit", idea.buy_price)
             self._refresh()
+            self._save()
         return decision
 
     def on_price(self, symbol: str, price: Decimal, now: datetime) -> None:
@@ -141,6 +232,7 @@ class Execution:
         self.sync(now)  # cancel what is too old before this price can fill it
         self.broker.on_price(symbol, price)  # the pretend market
         self.last_price[symbol] = price
+        self.priced.add(symbol)
         self.sync(now)
 
     def sync(self, now: datetime) -> None:
@@ -153,7 +245,7 @@ class Execution:
         self.peak_equity = max(self.peak_equity, equity)
         drop = (self.peak_equity - equity) * 100 / self.peak_equity
         if drop >= self.limits.max_drop_from_peak_pct:
-            self.halted = True
+            self.switch.engage(sell_everything=True)
         for trade in self.trades.values():
             if not trade.closed:
                 try:
@@ -162,6 +254,7 @@ class Execution:
                     self.statuses_known = False
                     return
         self._refresh()
+        self._save()
 
     def _exit_reason(self, trade: Trade, now: datetime) -> str | None:
         if self.halted:
@@ -172,16 +265,20 @@ class Execution:
             return f"{self.limits.sell_everything_at:%H:%M}"
         if now >= trade.idea.expires_at:
             return "time limit"
-        price = self.last_price.get(trade.idea.symbol)
-        if self.held(trade) and price >= trade.idea.target_price:
+        # A price saved before a restart is old, so it never triggers a sale.
+        symbol = trade.idea.symbol
+        price = self.last_price[symbol] if symbol in self.priced else None
+        if price is not None and self.held(trade) and price >= trade.idea.target_price:
             return "target"
-        if self.held(trade) and price <= trade.idea.stop_price:
+        if price is not None and self.held(trade) and price <= trade.idea.stop_price:
             return "stop"
         if any(i in self.orders and self.orders[i].status == "rejected" for i in trade.stop_ids):
             return "stop order refused"  # never keep a share without a stop
         return None
 
     def _manage(self, trade: Trade, now: datetime) -> None:
+        if self.missing & {trade.buy_id, *trade.stop_ids, *trade.sell_ids}:
+            return  # one of its orders cannot be read: do nothing on a guess
         buy = self.orders.get(trade.buy_id)
         if buy is None:  # the buy never reached the broker; do not send it again
             trade.closed = True
@@ -189,7 +286,8 @@ class Execution:
         trade.exit_reason = trade.exit_reason or self._exit_reason(trade, now)
         symbol = trade.idea.symbol
 
-        if buy.remaining and (trade.exit_reason or now - trade.sent_at >= CANCEL_UNFILLED_AFTER):
+        too_late = now - trade.sent_at >= CANCEL_UNFILLED_AFTER
+        if buy.remaining and (trade.exit_reason or too_late or self.switch.state() is not None):
             self.broker.cancel(trade.buy_id)
             buy = self.orders[trade.buy_id] = self.broker.get(trade.buy_id)
 

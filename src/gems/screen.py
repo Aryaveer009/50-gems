@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import streamlit as st
 
 from gems.demo import STORIES, Demo
+from gems.kill_switch import default_switch
 
 
 def rupees(value) -> str:
@@ -21,12 +22,23 @@ st.warning("SAMPLE DATA. Made-up share and prices. Practice only: no real orders
 story = st.selectbox("Made-up price story", list(STORIES))
 if st.session_state.get("story") != story:
     st.session_state.story = story
-    st.session_state.demo = Demo(story)
+    st.session_state.demo = Demo(story, default_switch())
 demo = st.session_state.demo
 
 left, right = st.columns(2)
 left.button("Next price", on_click=demo.step, disabled=demo.done, type="primary")
 right.button("Start again", on_click=lambda: st.session_state.pop("story"))
+
+st.subheader("Kill switch")
+switch = demo.execution.switch
+left, right = st.columns(2)
+left.button("Stop new buying", key="stop", on_click=demo.emergency_stop)
+right.button("Stop and sell everything", key="sell_all", on_click=demo.emergency_stop, args=(True,))
+if switch.state() is None:
+    st.write("Off.")
+else:
+    st.error(f"KILL SWITCH ON: {switch.state()}. It stays on until you release it yourself in a terminal:")
+    st.code("python3.11 src/gems/kill_switch.py release", language="bash")
 view = demo.view()
 
 st.subheader(f"The trade idea, from the {demo.idea.strategy} strategy")
