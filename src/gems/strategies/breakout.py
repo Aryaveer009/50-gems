@@ -45,6 +45,16 @@ def evaluate(bars: Sequence[Bar]) -> TradeIdea | None:
     if previous.close > max(bar.high for bar in history):
         return None  # it had already broken out on the bar before
 
+    return idea_from(
+        before_last, last,
+        f"Closed at {last.close}, above the highest price of the last {LOOKBACK} bars ({level})")
+
+
+def idea_from(before_last: Sequence[Bar], last: Bar, reason: str) -> TradeIdea | None:
+    """Buy at the last close, with stop and target set from the bars before it.
+
+    The history test also uses this for random buying, so both exit the same way.
+    """
     created = last.end.astimezone(INDIA)
     close_of_day = datetime.combine(created.date(), SELL_EVERYTHING_AT, INDIA)
     if created >= close_of_day:
@@ -68,5 +78,5 @@ def evaluate(bars: Sequence[Bar]) -> TradeIdea | None:
         target_price=target,
         created_at=created,
         expires_at=min(created + TIME_LIMIT, close_of_day),
-        reasons=(f"Closed at {buy}, above the highest price of the last {LOOKBACK} bars ({level})",),
+        reasons=(reason,),
     )

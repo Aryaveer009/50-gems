@@ -22,3 +22,13 @@
 - Next: agree requests 5 and 6 and approve the trade idea format with Half B. Approve the history
   test rules before any price history is downloaded. Then stage 2: real past prices.
 - Blocked: a 5-minute price source (needs a broker account).
+
+## 14 December 2026
+- Done: reviewed and merged Half B's pull requests 7 to 11. Changed the draft test rules to match
+  the code. Wrote the history tester (`src/gems/history_test.py`), with tests, on made-up prices.
+  On 750 made-up days of purely random prices it averaged -0.016 R before costs (standard error
+  0.018), so it shows no false profit there. That is not a result about any real share.
+- Next: approve the test rules. Open an Upstox account for past prices (Fyers' terms rule out
+  paper trading). Get past NIFTY 50 lists and sectors.
+- Not built yet: loading Upstox prices into the tester, real charge rates, and what to do with
+  days that have missing bars (today the tester stops).

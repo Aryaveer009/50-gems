@@ -1,0 +1,136 @@
+"""All prices here are made up. None of these numbers is a real result."""
+
+import unittest
+from dataclasses import replace
+from datetime import date, datetime, timedelta
+from decimal import Decimal
+
+from gems.bars import BAR_LENGTH, INDIA, Bar
+from gems.history_test import Costs, Result, random_buying, run, verdict
+from gems.risk_limits import load_limits
+
+LIMITS = load_limits()
+ZERO = Decimal(0)
+FREE = Costs(ZERO, ZERO, ZERO, ZERO, ZERO, ZERO)
+SECTORS = {"AAA": "one", "BBB": "two"}
+DAY_1, DAY_2 = date(2027, 1, 4), date(2027, 1, 5)
+
+QUIET = ("100.00", "100.40", "99.60", "100.00")
+BREAKOUT = ("100.00", "101.00", "99.90", "100.90")  # buy 100.90, stop 99.70, target 103.30
+ENTRY = ("100.90", "101.00", "100.80", "101.00")
+CALM = ("101.00", "101.00", "100.80", "101.00")
+
+
+def session(day, after=(ENTRY,), breakout=True, symbol="AAA", volume=1000):
+    """One day from 09:15 to 15:00. The breakout bar ends at 10:25."""
+    rows = [QUIET] * 13 + ([BREAKOUT, *after] if breakout else [])
+    rows += [CALM if breakout else QUIET] * (70 - len(rows))
+    opening = datetime(day.year, day.month, day.day, 9, 15, tzinfo=INDIA)
+    return [Bar(symbol, opening + i * BAR_LENGTH, *map(Decimal, row), volume=volume)
+            for i, row in enumerate(rows)]
+
+
+def one_trade(after, costs=FREE):
+    days = {DAY_1: {"AAA": session(DAY_1, breakout=False)}, DAY_2: {"AAA": session(DAY_2, after)}}
+    return run(days, SECTORS, LIMITS, costs)
+
+
+class Fills(unittest.TestCase):
+    def check(self, after, r, reason):
+        results = one_trade(after)
+        self.assertEqual(len(results), 1, results)
+        self.assertAlmostEqual(float(results[0].r), r, places=4)
+        self.assertEqual(results[0].exit_reason, reason)
+
+    def test_target(self):
+        self.check((ENTRY, ("101.00", "103.50", "100.90", "101.00")), 2.0, "target")
+
+    def test_stop(self):
+        self.check((ENTRY, ("101.00", "101.10", "99.50", "100.00")), -1.0, "stop")
+
+    def test_stop_counts_first_when_one_bar_touches_both(self):
+        self.check((ENTRY, ("101.00", "104.00", "99.00", "101.00")), -1.0, "stop")
+
+    def test_jump_past_the_stop_sells_at_the_worse_price(self):
+        self.check((ENTRY, ("98.00", "98.20", "97.90", "98.00")), (98 - 100.9) / 1.2, "stop")
+
+    def test_jump_past_the_target_sells_at_the_open(self):
+        self.check((ENTRY, ("104.00", "104.00", "101.00", "101.00")), (104 - 100.9) / 1.2, "target")
+
+    def test_time_limit_sells_after_90_minutes(self):
+        self.check((ENTRY,), (101 - 100.9) / 1.2, "time limit")
+
+    def test_no_buy_if_the_next_bar_opens_above_our_price(self):
+        self.assertEqual(one_trade((("101.50", "102.00", "100.00", "101.50"),)), [])
+
+    def test_costs_and_slippage_lower_the_result(self):
+        costs = replace(FREE, slippage_pct=Decimal("0.05"))
+        after = (ENTRY, ("101.00", "103.50", "100.90", "101.00"))
+        # 0.05% of (100.90 + 103.30) a share, out of 1.20 risked a share
+        self.assertAlmostEqual(float(one_trade(after, costs)[0].r), 2.0 - 0.1021 / 1.2, places=4)
+
+    def test_brokerage_is_capped_and_taxed(self):
+        costs = Costs(Decimal("0.03"), Decimal(20), Decimal(18), ZERO, ZERO, ZERO)
+        self.assertEqual(costs.of(Decimal(10000), "buy"), Decimal("3.54"))
+        self.assertEqual(costs.of(Decimal(1000000), "sell"), Decimal("23.6"))
+
+    def test_missing_bars_after_buying_stop_the_test(self):
+        days = {DAY_1: {"AAA": session(DAY_1, breakout=False)}, DAY_2: {"AAA": session(DAY_2)[:16]}}
+        with self.assertRaises(ValueError):
+            run(days, SECTORS, LIMITS, FREE)
+
+
+class Choosing(unittest.TestCase):
+    def test_most_traded_share_of_the_day_before_goes_first(self):
+        days = {
+            DAY_1: {"AAA": session(DAY_1, breakout=False, volume=10),
+                    "BBB": session(DAY_1, breakout=False, symbol="BBB", volume=9999)},
+            DAY_2: {"AAA": session(DAY_2), "BBB": session(DAY_2, symbol="BBB")},
+        }
+        results = run(days, SECTORS, replace(LIMITS, max_open_positions=1), FREE)
+        self.assertEqual([r.symbol for r in results], ["BBB"])
+
+    def test_two_shares_signalling_together_are_both_bought(self):
+        after = (ENTRY, ("101.00", "103.50", "100.90", "101.00"))
+        days = {
+            DAY_1: {s: session(DAY_1, breakout=False, symbol=s) for s in SECTORS},
+            DAY_2: {s: session(DAY_2, after, symbol=s) for s in SECTORS},
+        }
+        results = run(days, SECTORS, LIMITS, FREE)
+        self.assertEqual(sorted((r.symbol, r.exit_reason, r.r) for r in results),
+                         [("AAA", "target", 2), ("BBB", "target", 2)])
+
+    def test_random_buying_uses_the_same_time_and_exits(self):
+        days = {DAY_1: {"AAA": session(DAY_1, breakout=False)}, DAY_2: {"AAA": session(DAY_2)}}
+        real = run(days, SECTORS, LIMITS, FREE)
+        # only one day to choose from, so random buying repeats the real trade
+        self.assertAlmostEqual(random_buying(days, real, SECTORS, LIMITS, FREE, runs=2),
+                               float(real[0].r), places=4)
+
+
+class Verdict(unittest.TestCase):
+    def results(self, count, r):
+        return [Result(date(2024 + i % 3, 1, 1) + timedelta(days=i), "AAA", "10:25",
+                       Decimal(r), "target") for i in range(count)]
+
+    def test_passes_only_when_every_rule_holds(self):
+        self.assertTrue(verdict(self.results(200, "0.2"), 0.0)["passed"])
+
+    def test_each_rule_can_fail_it(self):
+        for results, random_average in (
+            (self.results(199, "0.2"), 0.0),
+            (self.results(200, "-0.1"), -0.5),
+            (self.results(200, "0.2"), 0.3),
+            ([], 0.0),
+        ):
+            self.assertFalse(verdict(results, random_average)["passed"])
+
+    def test_a_profit_from_luck_fails_the_range_rule(self):
+        mixed = self.results(100, "2.0") + self.results(200, "-0.99")
+        checks = verdict(mixed, -1.0)["checks"]
+        self.assertTrue(checks["average above 0 R"])
+        self.assertFalse(checks["low end of 95% range above 0 R"])
+
+
+if __name__ == "__main__":
+    unittest.main()

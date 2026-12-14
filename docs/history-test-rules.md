@@ -1,6 +1,6 @@
 # 50 GEMS: history test rules on Indian prices (Gate 1)
 
-**Status: DRAFT, not approved.** Written 12 December 2026, before any code exists. It is for stage 2.
+**Status: DRAFT, not approved.** Written 12 December 2026, changed 14 December to match the code. It is for stage 2.
 Do not download the 5-minute history until this is approved.
 
 **Already seen:** while checking the NSE tools, one month of RELIANCE daily prices
@@ -13,9 +13,9 @@ Does 50 GEMS, exactly as coded, make money after costs on Indian shares it has n
 ## 2. What is tested
 
 - The code at one saved version. Write its commit ID here before fetching: `________`
-- The strategies that are built and listed here before fetching: `________`
+- The strategies listed here before fetching: breakout.
 - The agents and risk limits as set in `config` at that version.
-- No rule, setting or limit changes after the data is fetched.
+- One check is switched off: the minimum expected gain. This test is what measures the gain.\n- Each day starts a fresh practice account of 1,00,000 rupees, so the 8% stop cannot end the test early.\n- No rule, setting or limit changes after the data is fetched.
 
 ## 3. Shares and dates
 
@@ -27,11 +27,12 @@ Does 50 GEMS, exactly as coded, make money after costs on Indian shares it has n
 
 ## 4. How a trade is filled
 
-- Buy at the next bar's opening price after the signal, plus slippage.
+- A buy happens only if the next bar opens at or below our price. Otherwise it is cancelled.\n- Sold at the target, at the stop, or after 90 minutes.\n- If several ideas come at once, the share with the most money traded the day before goes first.
 - If one bar touches both the stop and the target, count the stop.
 - If price jumps past the stop, sell at the worse price.
 - Everything is sold by 15:00 India time.
-- The 60-second cancel of unfilled buys cannot be seen in 5-minute bars. Say so in the report.
+- A 5-minute bar cannot show what happens inside 60 seconds. Say so in the report.
+- The daily loss stop and the losses-in-a-row stop see results before costs. Say so in the report.
 
 ## 5. Costs
 
@@ -45,7 +46,7 @@ R is the amount risked on a trade. **All** of these must be true:
 1. At least 200 trades.
 2. Average result per trade is above 0 R after costs.
 3. The low end of the 95% range is also above 0 R (ranges worked out by resampling whole days).
-4. It beats random buying of the same shares, at the same times of day, with the same exits.
+4. It does better than the average of 20 runs of random buying: same shares, same times of day,\n   random days, same exits.
 5. At least 2 of the 3 judged years are positive.
 
 Results for single strategies, agents or shares are shown for information only. One good part does not pass the test.
