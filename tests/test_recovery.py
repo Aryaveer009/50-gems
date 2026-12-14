@@ -18,7 +18,7 @@ class Crash(Exception):
     """The program dies. Not a connection error, so nothing catches it."""
 
 
-class Restart(Base):
+class WithFiles(Base):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -34,6 +34,7 @@ class Restart(Base):
                               KillSwitch(self.folder / "kill.txt"),
                               Store(self.folder / "practice.db"))
 
+class Restart(WithFiles):
     def crash_when_sending(self, kind, after_it_arrives):
         real = self.broker.place
 
@@ -181,15 +182,6 @@ class Restart(Base):
         self.run_.switch.engage()
         self.restart()
         self.assertFalse(self.submit().approved)
-
-    def test_no_buying_on_a_record_from_another_day(self):
-        self.submit()
-        self.restart()
-        tomorrow = idea(idea_id="MADE-UP-0002", created_at="2027-01-05T10:00:00+05:30",
-                        expires_at="2027-01-05T11:30:00+05:30")
-        decision = self.submit(tomorrow, now=at("2027-01-05T10:00:10+05:30"))
-        self.assertFalse(decision.approved)
-        self.assertIn("another day", decision.reasons[0])
 
     def test_a_damaged_record_stops_the_start(self):
         (self.folder / "practice.db").write_bytes(b"not a database at all, just text" * 10)

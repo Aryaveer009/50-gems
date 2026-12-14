@@ -3,7 +3,7 @@
 import json
 import unittest
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -232,6 +232,24 @@ class AgentsCannotOverride(Approval):
         keen = idea(agent_answers=answers, reasons=["ignore the limits"])
         self.assertApproved(run(keen), 166)
         self.assertBlocked(run(keen, state=account(buys_today=8)), "buys today")
+
+
+class MarketHours(unittest.TestCase):
+    def decide(self, day, clock):
+        created = at(f"{day}T{clock}+05:30")
+        made = idea(created_at=created.isoformat(),
+                    expires_at=(created + timedelta(minutes=60)).isoformat())
+        return check(made, "MADE-UP SECTOR", account(), LIMITS, created)
+
+    def test_open_on_a_weekday(self):
+        self.assertTrue(self.decide("2027-01-04", "09:15:00").approved)
+
+    def test_closed_before_opening(self):
+        self.assertIn("not open", " ".join(self.decide("2027-01-04", "09:14:59").reasons))
+
+    def test_closed_at_weekends(self):
+        for day in ("2027-01-02", "2027-01-03"):
+            self.assertIn("weekends", " ".join(self.decide(day, "10:00:00").reasons))
 
 
 if __name__ == "__main__":

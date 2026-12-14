@@ -82,6 +82,12 @@ class Session(unittest.TestCase):
         self.assertIn("expected gain", " ".join(decision.reasons))
         self.assertEqual(self.broker.orders, {})
 
+    def test_prices_before_opening_make_no_bar(self):
+        self.feed.connected(at("09:00:00"))
+        self.price("100.00", at("09:05:01"))
+        self.session.on_time(at("09:10:00"))
+        self.assertEqual(self.session.bars.day("SAMPLE", at("09:05:00").date()), [])
+
     def test_stale_prices_block(self):
         self.breakout()
         self.session.on_time(at("10:25:30"))  # nothing has arrived for 31 seconds

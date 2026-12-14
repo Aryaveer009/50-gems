@@ -42,6 +42,8 @@ class PracticeSession:
             self._bar_finished(bar, now)
 
     def _bar_finished(self, bar: Bar, now: datetime) -> None:
+        if bar.start.astimezone(INDIA).time() < self.execution.limits.market_opens_at:
+            return  # before the market opens: not a normal trading bar
         self.bars.save(bar)
         idea = self.strategy(self.bars.day(bar.symbol, bar.start.astimezone(INDIA).date()))
         if idea is None:
