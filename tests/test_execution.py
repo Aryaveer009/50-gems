@@ -226,8 +226,10 @@ class ThingsGoingWrong(Base):
         self.price("100.00")
         self.price("50.00", 2)
         self.assertTrue(self.run_.halted)
-        later = idea(idea_id="MADE-UP-0002", symbol="OTHER")
-        self.assertFalse(self.submit(later, now=NOW + timedelta(seconds=3)).approved)
+        later = idea(idea_id="MADE-UP-0002", symbol="OTHER",
+                     created_at="2027-01-04T10:01:00+05:30")
+        decision = self.submit(later, now=NOW + timedelta(seconds=3))
+        self.assertIn("kill switch", " ".join(decision.reasons))
 
     def test_8_pct_drop_also_sells_the_other_shares(self):
         self.submit()

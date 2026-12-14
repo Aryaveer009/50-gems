@@ -1,9 +1,11 @@
 import tempfile
 import unittest
+from datetime import time, timedelta
 from decimal import Decimal
 from pathlib import Path
 
 from gems.risk_limits import DEFAULT_PATH, load_limits
+from gems.strategies import breakout
 
 REAL = DEFAULT_PATH.read_text(encoding="utf-8")
 
@@ -29,6 +31,15 @@ class RiskLimitsTest(unittest.TestCase):
         self.assertEqual(limits.max_drop_from_peak_pct, 8)
         self.assertEqual(limits.min_reward_to_risk, Decimal("1.5"))
         self.assertFalse(limits.live_trading_enabled)
+        self.assertEqual(limits.min_expected_r_after_costs, Decimal("0.15"))
+        self.assertEqual(limits.oldest_idea_seconds, 60)
+        self.assertEqual(limits.longest_idea_minutes, 90)
+        self.assertEqual(limits.sell_everything_at, time(15, 0))
+
+    def test_the_strategy_uses_the_same_times(self):
+        limits = load_limits()
+        self.assertEqual(breakout.TIME_LIMIT, timedelta(minutes=limits.longest_idea_minutes))
+        self.assertEqual(breakout.SELL_EVERYTHING_AT, limits.sell_everything_at)
 
     def test_unsafe_switches_are_refused(self):
         for name, old, new in (
@@ -52,6 +63,8 @@ class RiskLimitsTest(unittest.TestCase):
             ("zero", REAL.replace(line, "max_position_pct: 0")),
             ("over 100", REAL.replace(line, "max_position_pct: 101")),
             ("half a buy", REAL.replace("max_buys_per_day: 8", "max_buys_per_day: 8.5")),
+            ("no such time", REAL.replace("sell_everything_at: 15:00", "sell_everything_at: 25:00")),
+            ("time written short", REAL.replace("sell_everything_at: 15:00", "sell_everything_at: 3pm")),
         ):
             with self.subTest(label), self.assertRaises(ValueError):
                 load(text)

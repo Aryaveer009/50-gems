@@ -16,3 +16,8 @@ short_selling_allowed: false
 live_trading_enabled: false
 live_max_rupees_per_day: 25000
 live_hand_approved_buys_before_automatic: 20
+# Timing and quality limits
+min_expected_r_after_costs: 0.15
+oldest_idea_seconds: 60
+longest_idea_minutes: 90
+sell_everything_at: 15:00   # India time

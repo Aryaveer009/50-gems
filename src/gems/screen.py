@@ -29,7 +29,15 @@ left.button("Next price", on_click=demo.step, disabled=demo.done, type="primary"
 right.button("Start again", on_click=lambda: st.session_state.pop("story"))
 view = demo.view()
 
-st.subheader("The trade idea")
+st.subheader(f"The trade idea, from the {demo.idea.strategy} strategy")
+for reason in demo.idea.reasons:
+    st.write(reason)
+gain = demo.idea.expected_r_after_costs
+st.caption(
+    "The strategy gives no expected gain: nothing has been tested yet."
+    if gain is None
+    else f"Expected gain {gain} of the amount risked is MADE UP, so this practice idea can be bought."
+)
 a, b, c = st.columns(3)
 a.metric("Buy at", rupees(demo.idea.buy_price))
 b.metric("Stop", rupees(demo.idea.stop_price))

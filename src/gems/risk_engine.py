@@ -5,17 +5,13 @@ unsure, the answer is "no". Agent answers cannot change any limit here.
 """
 
 from dataclasses import dataclass
-from datetime import datetime, time, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from gems.risk_limits import RiskLimits
 from gems.trade_idea import TradeIdea
 
 INDIA = timezone(timedelta(hours=5, minutes=30))
-# These two come from docs/plan.md. They are not in config/risk.yaml yet.
-MIN_EXPECTED_R = Decimal("0.15")
-SELL_EVERYTHING_AT = time(15, 0)
-LONGEST_IDEA = timedelta(minutes=90)
 
 
 @dataclass(frozen=True)
@@ -134,19 +130,21 @@ def check(
         reasons.append("the idea is dated in the future")
     if idea.is_expired(now):
         reasons.append("the idea has expired")
-    if idea.expires_at - idea.created_at > LONGEST_IDEA:
-        reasons.append("the idea lasts longer than 90 minutes")
+    if now - idea.created_at > timedelta(seconds=limits.oldest_idea_seconds):
+        reasons.append(f"the idea is more than {limits.oldest_idea_seconds} seconds old")
+    if idea.expires_at - idea.created_at > timedelta(minutes=limits.longest_idea_minutes):
+        reasons.append(f"the idea lasts longer than {limits.longest_idea_minutes} minutes")
     india_now = now.astimezone(INDIA)
     if idea.created_at.astimezone(INDIA).date() != india_now.date():
         reasons.append("the idea is from another day")
-    if india_now.time() >= SELL_EVERYTHING_AT:
-        reasons.append("it is 15:00 India time or later")
+    if india_now.time() >= limits.sell_everything_at:
+        reasons.append(f"it is {limits.sell_everything_at:%H:%M} India time or later")
 
     expected = idea.expected_r_after_costs
     if expected is None or not _is_money(expected, may_be_zero=True):
         reasons.append("the expected gain after costs is unknown or not a normal number")
-    elif expected < MIN_EXPECTED_R:
-        reasons.append(f"the expected gain after costs is below {MIN_EXPECTED_R}")
+    elif expected < limits.min_expected_r_after_costs:
+        reasons.append(f"the expected gain after costs is below {limits.min_expected_r_after_costs}")
 
     risk_each = idea.buy_price - idea.stop_price
     if (idea.target_price - idea.buy_price) / risk_each < limits.min_reward_to_risk:

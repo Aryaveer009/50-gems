@@ -1,57 +1,70 @@
 """Made-up price stories for the practice screen. Nothing here is real.
 
-The screen only asks for the next price. Every rule is applied by the risk
-engine and the order handling, never here.
+The breakout strategy reads made-up 5-minute bars and suggests a trade idea. The
+risk engine and order handling apply every rule; the screen only asks for the
+next price.
 """
 
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from decimal import Decimal
 
+from gems.bars import BAR_LENGTH, INDIA, Bar
 from gems.execution import Execution
 from gems.practice_broker import PracticeBroker
-from gems.risk_engine import INDIA
 from gems.risk_limits import load_limits
-from gems.trade_idea import TradeIdea
+from gems.strategies.breakout import LOOKBACK, evaluate
 
 SYMBOL = "SAMPLE"
 STARTING_CASH = Decimal(100000)
-START = datetime(2027, 1, 4, 10, 0, tzinfo=INDIA)
+OPENING = datetime(2027, 1, 4, 9, 15, tzinfo=INDIA)
+# (open, high, low, close), all made up: a quiet hour, then one bar that breaks out.
+QUIET = ("100.00", "100.40", "99.60", "100.00")
+BREAKOUT = ("100.00", "101.00", "99.90", "100.90")
+# The strategy gives no expected gain, because nothing has been tested. Practice
+# stories make one up so the idea can be bought.
+MADE_UP_GAIN = Decimal("0.20")
 
-# name: (is the price data fresh?, [(seconds after 10:00, made-up price)])
+
+@dataclass(frozen=True)
+class Story:
+    prices: tuple = ()  # (seconds after the idea, made-up price)
+    fresh: bool = True  # is the price data fresh?
+    delay: int = 0  # seconds between the idea and asking the risk engine
+    gain: Decimal | None = MADE_UP_GAIN
+
+
 STORIES = {
-    "Price reaches the target": (True, [(1, "100.00"), (300, "101.40"), (600, "103.00"), (605, "103.00")]),
-    "Price falls to the stop": (True, [(1, "100.00"), (300, "99.20"), (600, "98.50")]),
-    "Price jumps past the stop": (True, [(1, "100.00"), (300, "97.00")]),
-    "Price never comes down to our buy": (True, [(10, "100.60"), (40, "100.80"), (70, "100.00")]),
-    "Time limit runs out": (True, [(1, "100.00"), (1800, "100.90"), (5400, "101.00")]),
-    "Blocked: price data is old": (False, []),
+    "Price reaches the target": Story(((1, "100.90"), (300, "102.10"), (600, "103.30"), (605, "103.30"))),
+    "Price falls to the stop": Story(((1, "100.90"), (300, "100.20"), (600, "99.70"))),
+    "Price jumps past the stop": Story(((1, "100.90"), (300, "98.00"))),
+    "Price never comes down to our buy": Story(((10, "101.20"), (40, "101.40"), (70, "100.90"))),
+    "Time limit runs out": Story(((1, "100.90"), (1800, "101.50"), (5400, "101.60"))),
+    "Blocked: price data is old": Story(fresh=False),
+    "Blocked: the idea is too old": Story(delay=61),
+    "Blocked: no expected gain (what the strategy really gives)": Story(gain=None),
 }
 
-MADE_UP_IDEA = {
-    "idea_id": "MADE-UP-0001",
-    "symbol": SYMBOL,
-    "strategy": "breakout",
-    "buy_price": "100.00",
-    "stop_price": "98.50",
-    "target_price": "103.00",
-    "created_at": "2027-01-04T10:00:00+05:30",
-    "expires_at": "2027-01-04T11:30:00+05:30",
-    "agent_answers": [],
-    "reasons": ["Made-up example, not a real share or price"],
-    "expected_r_after_costs": "0.30",  # made up, so the example can be bought
-}
+
+def made_up_bars() -> list[Bar]:
+    rows = [QUIET] * (LOOKBACK + 1) + [BREAKOUT]
+    return [
+        Bar(SYMBOL, OPENING + i * BAR_LENGTH, *map(Decimal, row), volume=1000)
+        for i, row in enumerate(rows)
+    ]
 
 
 class Demo:
-    def __init__(self, story: str):
-        fresh, self.prices = STORIES[story]
+    def __init__(self, name: str):
+        story = STORIES[name]
+        self.prices = story.prices
         self.steps_taken = 0
-        self.now = START
         self.price = None
-        self.idea = TradeIdea.from_dict(MADE_UP_IDEA)
+        self.idea = replace(evaluate(made_up_bars()), expected_r_after_costs=story.gain)
+        self.now = self.idea.created_at + timedelta(seconds=story.delay)
         self.broker = PracticeBroker()
         self.execution = Execution(self.broker, load_limits(), STARTING_CASH)
-        self.decision = self.execution.submit(self.idea, "MADE-UP SECTOR", START, fresh)
+        self.decision = self.execution.submit(self.idea, "MADE-UP SECTOR", self.now, story.fresh)
 
     @property
     def done(self) -> bool:
@@ -63,7 +76,7 @@ class Demo:
             return
         seconds, price = self.prices[self.steps_taken]
         self.steps_taken += 1
-        self.now = START + timedelta(seconds=seconds)
+        self.now = self.idea.created_at + timedelta(seconds=seconds)
         self.price = Decimal(price)
         self.execution.on_price(SYMBOL, self.price, self.now)
 

@@ -71,3 +71,17 @@ Each item was tried on the code on 13 December.
   computer can open the screen), and the GitHub test run now installs `requirements.txt`.
 - Next: after Half A's breakout strategy, feed its ideas through this. Then stage 2 for Half B.
 - Blocked: stage 1 is only complete for Half B. No strategy makes the idea yet.
+
+## 13 December 2026, fresh ideas
+- Done: ideas older than 60 seconds are refused. The expected gain (0.15), sell time (15:00), idea
+  length (90 minutes) and age limit (60 seconds) are now in `config/risk.yaml`. The screen takes its
+  idea from the breakout strategy. Its expected gain is made up and labelled so.
+- Next: approve the history test rules with Half A, then stage 2: price collection, kill switch,
+  restart recovery.
+- Blocked: live price collection needs a broker account.
+
+### For Half A
+- `config/risk.yaml`, `docs/trade-idea.md` and `README.md` are shared: please approve before merge.
+- `strategies/breakout.py` still has its own 90 minutes and 15:00. A test fails if they differ from
+  `config/risk.yaml`. Should the strategy read them from the file?
+- An idea dated on a Sunday or at night is still approved: market hours and holidays are not built.
