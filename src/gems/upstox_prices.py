@@ -5,7 +5,8 @@ Upstox lets us use its prices for our own private use only: never share the save
 
 What it does for each share:
 - asks for 28 days at a time (Upstox allows one month at most for 5-minute bars);
-- keeps a day only if the share has every 5-minute bar from 09:15 to 15:05 (rules, section 7);
+- keeps a day only if the share has every 5-minute bar from the one that starts at 09:15 to the one that
+  starts at 15:00, which ends at 15:05 (rules, section 7);
   a day with any bar missing is left out whole and counted in the report;
 - warns about a price jump overnight that looks like an unadjusted split or bonus.
 
@@ -35,8 +36,8 @@ from gems.bars import BAR_LENGTH, INDIA, Bar
 BASE_URL = "https://api.upstox.com/v3/historical-candle"
 WINDOW_DAYS = 28  # Upstox allows "1 month" for 5-minute bars. 28 days is safely inside it.
 FIRST_BAR = clock(9, 15)
-LAST_REQUIRED_BAR = clock(15, 5)  # the bar that starts at 15:05, as in the test rules
-JUMP_LIMITS = (Decimal("0.75"), Decimal("1.33"))  # a bigger overnight move is flagged
+LAST_REQUIRED_BAR = clock(15, 0)  # starts at 15:00 and ends at 15:05. Selling at 15:00 needs a price then.
+JUMP_LIMITS = (Decimal("0.88"), Decimal("1.14"))  # a bigger overnight move is flagged (a 1-for-4 bonus is 0.80)
 # Upstox's limits: 50 a second, 500 a minute, 2,000 in 30 minutes. We stay just under each.
 RATE_LIMITS = ((45, 1), (450, 60), (1800, 30 * 60))
 
@@ -56,6 +57,12 @@ def secrets_folder() -> Path:
 
 def load_token(folder: Path | None = None) -> str:
     path = (folder or secrets_folder()) / "upstox_token"
+    try:
+        mode = path.stat().st_mode
+    except OSError:
+        mode = None  # a missing file is reported below
+    if mode is not None and os.name != "nt" and mode & 0o077:
+        raise PriceError(f"Other users can read {path}. Run:  chmod 600 {path}")
     try:
         token = path.read_text().strip()
     except OSError:
@@ -82,10 +89,21 @@ def windows(first: date, last: date, length: int = WINDOW_DAYS) -> list[tuple[da
     return cuts
 
 
-def http_fetch(token: str, opener=urllib.request.urlopen) -> Callable[[str], str]:
-    """The real connection. It sends the token to the URL it is given and to nowhere else."""
+class _NoRedirects(urllib.request.HTTPRedirectHandler):
+    """Python would copy the Authorization header onto a redirect to another site. Refuse every redirect."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+_NO_REDIRECTS = urllib.request.build_opener(_NoRedirects)
+
+
+def http_fetch(token: str, opener=_NO_REDIRECTS.open, base_url: str = BASE_URL) -> Callable[[str], str]:
+    """The real connection. It sends the token to the URL it is given and to nowhere else.
+    A redirect is an error: the token is never sent on to another address."""
     def fetch(url: str) -> str:
-        if not url.startswith(BASE_URL + "/"):
+        if not url.startswith(base_url + "/"):
             raise PriceError("refusing to send the token anywhere but Upstox")
         request = urllib.request.Request(url, headers={
             "Accept": "application/json", "Authorization": f"Bearer {token}"})
@@ -178,7 +196,7 @@ def _bar(symbol: str, row) -> Bar:
 
 
 def required_starts(day: date) -> list[datetime]:
-    """Every bar that must exist for the day to count: 09:15 up to and including 15:05."""
+    """Every bar that must exist for the day to count: starting 09:15 up to and including the one starting 15:00."""
     start, last = (datetime.combine(day, t, INDIA) for t in (FIRST_BAR, LAST_REQUIRED_BAR))
     starts = []
     while start <= last:
