@@ -193,8 +193,7 @@ class Restart(WithFiles):
             raise OSError("disk full")
 
         self.run_.store.save = full_disk
-        with self.assertRaises(OSError):
-            self.submit()
+        self.assertFalse(self.submit().approved)  # refused, not a crash
         self.assertEqual(self.broker.orders, {})
 
 

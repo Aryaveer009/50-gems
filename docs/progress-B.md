@@ -203,5 +203,23 @@ Each item was tried on the code on 13 December.
 - Next: connect the Upstox live feed (needs our own accounts).
 
 ### Limits of this work
-- If the saved file stays unwritable, trading stays stopped until the owner releases it. Saving the
-  other state (`_save`) can still fail the same way and is not handled yet.
+- If the saved file stays unwritable, trading stays stopped until the owner releases it.
+
+## 15 December 2026, a failed save no longer crashes trading
+- Done: if the saved file cannot be written (locked or full disk), the program no longer crashes.
+  A new buy is **not sent** if it cannot be saved first, and "stop buying" is switched on. A stop or
+  a sell **is still sent**, because shares left unprotected are the bigger risk and a repeat of the
+  same order id is never a second order. If the "stop buying" file cannot be written either, a buy
+  that cannot be saved is still held back, and a finished trade with no record still blocks new
+  ideas. 201 tests pass on a Mac. 11 rules were broken one at a time in a copy and a test failed
+  each time.
+- Next: connect the Upstox live feed (needs our own accounts).
+
+### Please both agree
+- Sending a stop or sell when it cannot be saved first (a real broker may not treat a repeated id
+  as the same order, so this needs checking when a real broker is connected).
+
+### Limits of this work
+- If the program stops while saving is broken, the file on disk can be older than what the broker
+  holds. After a restart the program reads the broker again, but this has only been tried with the
+  practice broker.
