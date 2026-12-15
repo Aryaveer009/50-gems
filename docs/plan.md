@@ -12,7 +12,7 @@ Our shared plan. "I" means each of us.
 
 ## 2. What we are building
 
-**We are starting from scratch. There is no code yet.**
+**We started from scratch on 12 December 2026. Code now exists: see the README for where we are.**
 
 50 GEMS is a trading intelligence platform. The long-term goal is 50 specialised "agents" in 10 departments (technical, quantitative, fundamental, news, macro, risk, algorithmic, market psychology, predictive, senior management), with an independent risk engine, replaceable broker connections and a dashboard a beginner can use.
 
