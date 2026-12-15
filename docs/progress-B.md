@@ -234,7 +234,9 @@ Each item was tried on the code on 13 December.
   `submit` and `sync`, and an unfinished day) no longer crash when the file cannot be written.
   If the file cannot be written, the kill switch now stays on in this program anyway: before, it
   forgot, so "sell everything" had no effect. It lifts only on a restart, or when a later write
-  works and the owner releases it. 213 tests pass on a Mac (three skipped without Streamlit).
+  works and the owner releases it. A "sell everything" that could not be written now also beats an
+  older "stop buying" that is already in the file (found by Half A in the second review). 216 tests
+  pass on a Mac (three skipped without Streamlit).
   19 rules were broken one at a time in a copy and a test failed each time. In 400 random runs of
   failed saves, restarts and partial fills, followed by "sell everything": 17 runs sent sells that
   were refused over and over before these fixes, and none after.

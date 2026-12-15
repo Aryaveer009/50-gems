@@ -40,7 +40,9 @@ class KillSwitch:
             return self._unwritten  # None, unless the file could not be written
         except (OSError, UnicodeError):
             return self._unwritten or STOP_BUYING  # unreadable counts as on, and never as less
-        return SELL_EVERYTHING if text == SELL_EVERYTHING else STOP_BUYING
+        answer = SELL_EVERYTHING if text == SELL_EVERYTHING else STOP_BUYING
+        # A "sell everything" that could not be written still beats an older "stop buying" in the file.
+        return SELL_EVERYTHING if self._unwritten == SELL_EVERYTHING else answer
 
     def engage(self, sell_everything: bool = False) -> None:
         # "Sell everything" is never turned back into the weaker "stop buying".

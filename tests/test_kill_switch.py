@@ -68,6 +68,28 @@ class Switch(unittest.TestCase):
         self.assertTrue(self.switch.release("RELEASE"))
         self.assertIsNone(self.switch.state())
 
+    def test_sell_everything_wins_when_it_cannot_be_written_over_an_older_stop_buying(self):
+        self.switch.engage()  # the file says "stop buying"
+        with self.full_disk():
+            with self.assertRaises(OSError):
+                self.switch.engage(sell_everything=True)
+        self.assertEqual(self.switch.state(), SELL_EVERYTHING)  # not the older answer in the file
+        self.assertEqual(KillSwitch(self.path).state(), STOP_BUYING)  # a restart only has the file
+
+    def test_a_failed_stop_buying_write_does_not_turn_into_sell_everything(self):
+        self.switch.engage()  # the file says "stop buying"
+        with self.full_disk():
+            with self.assertRaises(OSError):
+                self.switch.engage()
+        self.assertEqual(self.switch.state(), STOP_BUYING)
+
+    def test_a_failed_write_never_makes_the_state_weaker_than_the_file(self):
+        self.switch.engage(sell_everything=True)  # the file says "sell everything"
+        with self.full_disk():
+            with self.assertRaises(OSError):
+                self.switch.engage()  # a weaker request that cannot be written
+        self.assertEqual(self.switch.state(), SELL_EVERYTHING)
+
     def test_a_later_write_that_works_replaces_the_in_memory_state(self):
         with self.full_disk():
             with self.assertRaises(OSError):
