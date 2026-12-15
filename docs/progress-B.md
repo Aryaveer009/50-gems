@@ -203,5 +203,47 @@ Each item was tried on the code on 13 December.
 - Next: connect the Upstox live feed (needs our own accounts).
 
 ### Limits of this work
-- If the saved file stays unwritable, trading stays stopped until the owner releases it. Saving the
-  other state (`_save`) can still fail the same way and is not handled yet.
+- If the saved file stays unwritable, trading stays stopped until the owner releases it.
+
+## 15 December 2026, a failed save no longer crashes trading
+- Done: if the saved file cannot be written (locked or full disk), the program no longer crashes.
+  A new buy is **not sent** if it cannot be saved first, and "stop buying" is switched on. A stop or
+  a sell **is still sent**, because shares left unprotected are the bigger risk and a repeat of the
+  same order id is never a second order. If the "stop buying" file cannot be written either, a buy
+  that cannot be saved is still held back, and a finished trade with no record still blocks new
+  ideas. 201 tests pass on a Mac. 11 rules were broken one at a time in a copy and a test failed
+  each time.
+- Next: connect the Upstox live feed (needs our own accounts).
+
+### Please both agree
+- Sending a stop or sell when it cannot be saved first (a real broker may not treat a repeated id
+  as the same order, so this needs checking when a real broker is connected).
+
+### Limits of this work
+- If the program stops while saving is broken, the file on disk can be older than what the broker
+  holds. After a restart the program reads the broker again, but this has only been tried with the
+  practice broker.
+
+## 16 December 2026, fixes after Half A's review of pull request 19
+- Done: (1) After a restart the program now takes over orders it sent but never managed to save,
+  found in the broker's order book by their ids (`idea:stop:N`, `idea:sell:N`). Before, a stop
+  that had been sent while saving was broken could hold the shares at the broker while the program
+  believed it still held them all, so every sell was refused. (2) A sell the broker refuses is
+  tried at most 3 times, not forever with new ids. After that "stop buying" is switched on and the
+  trade stays open for the owner. (3) The three remaining kill-switch writes (the 8% drop in
+  `submit` and `sync`, and an unfinished day) no longer crash when the file cannot be written.
+  If the file cannot be written, the kill switch now stays on in this program anyway: before, it
+  forgot, so "sell everything" had no effect. It lifts only on a restart, or when a later write
+  works and the owner releases it. A "sell everything" that could not be written now also beats an
+  older "stop buying" that is already in the file (found by Half A in the second review). 216 tests
+  pass on a Mac (three skipped without Streamlit).
+  19 rules were broken one at a time in a copy and a test failed each time. In 400 random runs of
+  failed saves, restarts and partial fills, followed by "sell everything": 17 runs sent sells that
+  were refused over and over before these fixes, and none after.
+- Not done: the program does not read the broker's holdings. It relies on the order book. A real
+  broker's order book needs to show our own order ids (a tag) for this to work. To check when a real
+  broker is connected.
+- Half A's third point (the "no record" mark is kept only in memory): a restart retries the record
+  on the first look, and a new idea cannot be bought before that look, so it is blocked while the
+  write keeps failing. A test now shows this.
+- Next: connect the Upstox live feed (needs our own accounts).
