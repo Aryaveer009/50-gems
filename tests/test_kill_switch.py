@@ -84,20 +84,13 @@ class Switch(unittest.TestCase):
         self.assertTrue(KillSwitch(self.path).release("RELEASE"))  # the owner, elsewhere
         self.assertIsNone(self.switch.state())  # not stuck on from the failed write
 
-    def test_an_unreadable_path_counts_as_on_and_never_as_less_than_it_was(self):
-        blocker = self.path.parent / "not-a-folder"
-        blocker.write_text("x")
-        switch = KillSwitch(blocker / "kill_switch.txt")
-        self.assertEqual(switch.state(), STOP_BUYING)
-        with self.assertRaises(OSError):
-            switch.engage(sell_everything=True)
-        self.assertEqual(switch.state(), SELL_EVERYTHING)
-
-    def test_a_release_by_the_owner_still_works_when_the_file_could_be_written(self):
-        self.switch.engage()
-        owner = KillSwitch(self.path)  # the owner's own terminal
-        self.assertTrue(owner.release("RELEASE"))
-        self.assertIsNone(self.switch.state())  # the running program sees it at once
+    def test_a_file_that_cannot_be_read_counts_as_on_and_never_as_less_than_it_was(self):
+        with mock.patch.object(Path, "read_text", side_effect=PermissionError("no")):
+            self.assertEqual(self.switch.state(), STOP_BUYING)
+            with self.full_disk():
+                with self.assertRaises(OSError):
+                    self.switch.engage(sell_everything=True)
+            self.assertEqual(self.switch.state(), SELL_EVERYTHING)
 
     def test_command_refuses_to_release_without_a_terminal(self):
         self.switch.engage()
