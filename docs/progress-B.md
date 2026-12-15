@@ -175,8 +175,8 @@ Each item was tried on the code on 13 December.
 - Next: connect the Upstox live feed (needs our own accounts).
 
 ### Please both agree
-- What "clean" means: every watched share has every bar from 09:15 to 15:00 on a weekday. The plan
-  does not say. Also whether the 10 days must be in a row (today they need not be).
+- What "clean" means: every watched share has every bar from 09:15 to 15:05 on a weekday (the
+  last bar starts at 15:00; fixed on 15 December, see below). The plan does not say. Also whether the 10 days must be in a row (today they need not be).
 
 ### Limits of this work
 - A saved bar that missed some prices, because the feed went silent, still counts.
@@ -193,3 +193,15 @@ Each item was tried on the code on 13 December.
 ### Limits of this work
 - Money is shown before charges and taxes. The real rates are not written down yet.
 - The practice screen does not save trades, so the made-up stories never enter the record.
+
+## 15 December 2026, two fixes from the review of the record work
+- Done: the clean-day checker now also needs the bar that starts at 15:00 (70 bars a day, not 69),
+  as the history test rules ask. A trade is now written to the record **before** it is marked closed.
+  If the write fails (locked or full disk) the trade stays open, "stop buying" is switched on, and
+  the next look tries again. A loss is counted once, only after the write works. 194 tests pass on a
+  Mac. 9 rules were broken one at a time in a copy and a test failed each time.
+- Next: connect the Upstox live feed (needs our own accounts).
+
+### Limits of this work
+- If the saved file stays unwritable, trading stays stopped until the owner releases it. Saving the
+  other state (`_save`) can still fail the same way and is not handled yet.
