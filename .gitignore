@@ -25,3 +25,6 @@ __pycache__/
 venv/
 .pytest_cache/
 .DS_Store
+
+# Obsidian settings (each person has their own)
+.obsidian/
