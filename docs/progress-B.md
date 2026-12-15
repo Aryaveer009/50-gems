@@ -223,3 +223,38 @@ Each item was tried on the code on 13 December.
 - If the program stops while saving is broken, the file on disk can be older than what the broker
   holds. After a restart the program reads the broker again, but this has only been tried with the
   practice broker.
+
+## 16 December 2026, Upstox charges and connection plan (reading only)
+- Done: read Upstox's own pages (charges, read-only key, live price feed, limits, history). No code
+  was written and nothing was installed or connected.
+- Next: when my Upstox account is open (about a day), save the read-only key in `~/.gems` myself, then
+  ask before installing a WebSocket library and a Protobuf library, and build the live price
+  connection. Plan: the read-only key is enough for live prices, history and market holidays, with no
+  fixed IP. The connection has no order calls at all.
+- Blocked: my Upstox account is not open yet.
+
+### Request for Half A: costs for the history test
+Read on https://upstox.com/brokerage-charges/ on 16 December 2026. Please check the page again on the
+day of the run, because the rules say charges must be written here before the run. For equity intraday:
+brokerage 20 rupees or 0.1% of the order, whichever is lower; STT 0.025% on the sell side; stamp duty
+0.003% on the buy side; NSE charge 0.00307% each way; SEBI fee 0.0001% each way; IPFT tiny; GST 18% on
+brokerage and exchange fees; no demat charge for intraday.
+
+Suggested `Costs` values: `brokerage_pct` 0.1, `brokerage_max` 20, `gst_on_brokerage_pct` 18,
+`buy_pct` 0.0068, `sell_pct` 0.0288, `slippage_pct` 0.05 (also 0.10, as the rules say). `Costs`
+charges GST only on brokerage, so the small GST on exchange fees is inside `buy_pct` and `sell_pct`.
+On a made-up 16,600 rupee trade, buying and selling cost about 45 rupees with no slippage, 62 with
+0.05% and 78 with 0.10%. With one R about 250 rupees, that is 0.18, 0.25 and 0.31 R a trade.
+
+To check before the run:
+- The page's API brokerage ("10 rupees per order") expired on 31 December 2025, so the current API
+  rate is not known.
+- The page contradicts itself on the IPFT charge. The difference is tiny.
+- The page shows today's rates. Decide whether to use them for all years of the history, or each
+  date's rates, and say which in the report.
+- Upstox Plus (paid) has higher brokerage. We assume the standard plan.
+
+### New market times (from 7 December 2026, from Upstox)
+- Trading in the closing-auction shares now runs until 15:30. Upstox squares off intraday positions at
+  15:20. Our rule "sell everything at 15:00" is earlier than both. Please check the history rules
+  against these times.
