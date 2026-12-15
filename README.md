@@ -5,9 +5,21 @@ A practice trading platform for Indian shares, built by two people.
 
 ## Where we are
 
-Stage 1: a breakout strategy, a risk engine, a practice broker and a practice screen, all on made-up
-prices. The screen shows the strategy's idea, with a made-up expected gain. No rule has been shown to
-make money.
+Stage 1 is done and stage 2 has started. Everything runs on **made-up prices**. No broker is
+connected, no real price history has been downloaded, and no rule has been shown to make money.
+
+Built so far:
+
+- Half A: a breakout strategy, the price bar and trade idea formats, and a history tester (not yet
+  run on real prices).
+- Half B: a risk engine, a practice broker and order handling, a kill switch, saving and restart
+  recovery, price collection into 5-minute bars, market hours and a new-day step, a practice screen
+  with a price chart, a clean-day checker and a lasting record of finished practice trades.
+
+Not built yet: a live price connection (needs our own broker accounts), real charges, market
+holidays, and anything from stages 3 to 5. The history test rules are written but need both of our
+approvals before any price history is downloaded. What each of us did and what is next is in
+`docs/progress-A.md` and `docs/progress-B.md`.
 
 ## Run the tests
 

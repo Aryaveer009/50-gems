@@ -32,3 +32,8 @@
   paper trading). Get past NIFTY 50 lists and sectors.
 - Not built yet: loading Upstox prices into the tester, real charge rates, and what to do with
   days that have missing bars (today the tester stops).
+
+## 15 December 2026
+- Done: approved the history test rules as Half A, with one added line: a share with a missing
+  5-minute bar is left out for that day.
+- Next: Half B approves the rules. The price loading must follow the missing-bar line.

@@ -53,6 +53,45 @@ class Switch(unittest.TestCase):
         self.assertTrue(self.switch.release("RELEASE"))
         self.assertIsNone(self.switch.state())
 
+    def full_disk(self):
+        return mock.patch.object(Path, "write_text", side_effect=OSError("disk full"))
+
+    def test_it_still_counts_as_on_in_this_program_when_its_file_cannot_be_written(self):
+        with self.full_disk():
+            with self.assertRaises(OSError):
+                self.switch.engage()
+            self.assertEqual(self.switch.state(), STOP_BUYING)
+            with self.assertRaises(OSError):
+                self.switch.engage(sell_everything=True)
+            self.assertEqual(self.switch.state(), SELL_EVERYTHING)
+            self.assertEqual(self.switch.state(), SELL_EVERYTHING)  # and it does not wear off
+        self.assertTrue(self.switch.release("RELEASE"))
+        self.assertIsNone(self.switch.state())
+
+    def test_a_later_write_that_works_replaces_the_in_memory_state(self):
+        with self.full_disk():
+            with self.assertRaises(OSError):
+                self.switch.engage(sell_everything=True)
+        self.switch.engage()  # the disk is back; "sell everything" is never weakened
+        self.assertEqual(self.switch.state(), SELL_EVERYTHING)
+        self.assertEqual(KillSwitch(self.path).state(), SELL_EVERYTHING)
+
+    def test_once_the_file_is_written_the_owner_can_release_it_from_another_terminal(self):
+        with self.full_disk():
+            with self.assertRaises(OSError):
+                self.switch.engage()
+        self.switch.engage()  # the disk is back
+        self.assertTrue(KillSwitch(self.path).release("RELEASE"))  # the owner, elsewhere
+        self.assertIsNone(self.switch.state())  # not stuck on from the failed write
+
+    def test_a_file_that_cannot_be_read_counts_as_on_and_never_as_less_than_it_was(self):
+        with mock.patch.object(Path, "read_text", side_effect=PermissionError("no")):
+            self.assertEqual(self.switch.state(), STOP_BUYING)
+            with self.full_disk():
+                with self.assertRaises(OSError):
+                    self.switch.engage(sell_everything=True)
+            self.assertEqual(self.switch.state(), SELL_EVERYTHING)
+
     def test_command_refuses_to_release_without_a_terminal(self):
         self.switch.engage()
         self.assertEqual(quietly(["release"], self.switch, "RELEASE", terminal=False), 1)
