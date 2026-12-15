@@ -1,8 +1,10 @@
 """Says which days of collected prices are complete, for Gate 1's "10 clean days".
 
 A day is clean when every watched share has every 5-minute bar from the time the
-market opens until the time everything must be sold. It cannot tell whether a
-saved bar itself missed some prices.
+market opens through the bar that starts at the time everything must be sold (the
+15:00 bar, which ends at 15:05). Selling at 15:00 needs a price then, and the history
+test rules ask for every bar up to 15:05. It cannot tell whether a saved bar itself
+missed some prices.
 
     python src/gems/collection_report.py SHARE1 SHARE2 ...
 """
@@ -26,7 +28,7 @@ def expected_starts(day: date, limits: RiskLimits) -> list[datetime]:
     start = datetime.combine(day, limits.market_opens_at, INDIA)
     end = datetime.combine(day, limits.sell_everything_at, INDIA)
     starts = []
-    while start < end:
+    while start <= end:  # the bar that starts at the sell time counts
         starts.append(start)
         start += BAR_LENGTH
     return starts

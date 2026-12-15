@@ -6,6 +6,8 @@ It starts a new day once the last one is finished. Give it a store to survive a 
 a kill switch that lives in a file.
 """
 
+import re
+import sqlite3
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -17,6 +19,8 @@ from gems.risk_limits import RiskLimits
 from gems.trade_idea import TradeIdea
 
 CANCEL_UNFILLED_AFTER = timedelta(seconds=60)
+MOST_REJECTED_SELLS = 3  # then stop trying: the owner must look
+ORDER_ID = re.compile(r"^(?P<idea>.+):(?P<kind>stop|sell):(?P<number>\d+)$")
 
 
 @dataclass
@@ -75,6 +79,7 @@ class Execution:
         self.missing: set[str] = set()  # confirmed orders it cannot show now
         self.priced: set[str] = set()  # shares that have had a price since this start
         self.past_ids: set[str] = set()  # ideas handled on earlier days
+        self._unrecorded: set[str] = set()  # finished trades whose record could not be written
         saved = store.load() if store else None
         if saved:
             self._restore(saved)
@@ -85,10 +90,32 @@ class Execution:
 
     # ---- remembering across restarts ----
 
-    def _save(self) -> None:
+    def _engage(self, sell_everything: bool = False) -> None:
+        """Switch on the kill switch. If its file cannot be written the switch still counts as on
+        in this program, and trading carries on safely instead of crashing."""
+        try:
+            self.switch.engage(sell_everything=sell_everything)
+        except OSError:
+            pass
+
+    def _stop_buying(self) -> None:
+        """Switch on "stop buying". A buy that cannot be saved is also held back in `_send`, and
+        `_unrecorded` blocks new ideas."""
+        self._engage()
+
+    def _save(self) -> bool:
+        """True when it is on disk. When it is not, buying stops and trading carries on safely."""
         if not self.store:
-            return
-        self.store.save({
+            return True
+        try:
+            self.store.save(self._state())
+        except (sqlite3.Error, OSError):
+            self._stop_buying()
+            return False
+        return True
+
+    def _state(self) -> dict:
+        return {
             "day": self.day,
             "past_ids": sorted(self.past_ids),
             "starting_cash": str(self.starting_cash),
@@ -106,7 +133,7 @@ class Execution:
                 {**asdict(t), "idea": _idea_to_dict(t.idea), "sent_at": t.sent_at.isoformat()}
                 for t in self.trades.values()
             ],
-        })
+        }
 
     def _restore(self, saved: dict) -> None:
         self.day = saved["day"]
@@ -147,6 +174,7 @@ class Execution:
                 else:  # it never arrived
                     self.sent.discard(order_id)
                     self.orders.pop(order_id, None)
+            self._adopt(self.broker.all_orders())
         except ConnectionError:
             self.statuses_known = False
             return False
@@ -154,13 +182,42 @@ class Execution:
         self.statuses_known = not missing
         return True
 
-    def _send(self, order_id, symbol, side, quantity, kind, price=None):
+    def _adopt(self, book) -> None:
+        """Take over orders we sent but never managed to save. They are ours by their id. Without
+        this, after a restart a share can be promised to a stop we do not know about, and every
+        sell of it is refused."""
+        for order in book:
+            if order.client_id in self.sent:
+                continue
+            found = ORDER_ID.match(order.client_id)
+            trade = self.trades.get(found["idea"]) if found else None
+            if trade is None:
+                continue
+            number = int(found["number"])
+            if found["kind"] == "stop":
+                trade.stop_ids.append(order.client_id)
+                trade.stops_sent = max(trade.stops_sent, number)
+            else:
+                trade.sell_ids.append(order.client_id)
+                trade.sells_sent = max(trade.sells_sent, number)
+            self.sent.add(order.client_id)
+            self.confirmed.add(order.client_id)
+            self.orders[order.client_id] = order
+
+    def _send(self, order_id, symbol, side, quantity, kind, price=None) -> bool:
+        """False when a buy was held back because it could not be saved first."""
         self.sent.add(order_id)  # remember it first, in case the reply is lost
-        self._save()  # on disk before it leaves, in case the program stops here
+        # On disk before it leaves, in case the program stops here. A buy that cannot be saved
+        # is not sent. A sell or a stop still goes: shares left unprotected are the bigger risk,
+        # and a repeat of the same id is never a second order.
+        if not self._save() and side == "buy":
+            self.sent.discard(order_id)
+            return False
         try:
             self.broker.place(order_id, symbol, side, quantity, kind, price)
         except ConnectionError:
             self.statuses_known = False
+        return True
 
     def _open_quantity(self, ids) -> int:
         return sum(self.orders[i].remaining for i in ids if i in self.orders)
@@ -218,12 +275,17 @@ class Execution:
             return Decision(False, 0, ("the record from another day is not finished",))
         decision = check(idea, sector, self.account_state(market_data_fresh), self.limits, now)
         if decision.stop_everything:
-            self.switch.engage(sell_everything=True)
+            self._engage(sell_everything=True)
+        if decision.approved and self._unrecorded:
+            return Decision(False, 0, ("a finished trade could not be written down, so nothing new is bought",))
         if decision.approved:
-            self.day = today
+            earlier_day, self.day = self.day, today
             trade = Trade(idea, sector, now)
             self.trades[idea.idea_id] = trade
-            self._send(trade.buy_id, idea.symbol, "buy", decision.quantity, "limit", idea.buy_price)
+            if not self._send(trade.buy_id, idea.symbol, "buy", decision.quantity, "limit", idea.buy_price):
+                del self.trades[idea.idea_id]
+                self.day = earlier_day
+                return Decision(False, 0, ("the order could not be saved first, so it was not sent",))
             self._refresh()
             self._save()
         return decision
@@ -248,7 +310,7 @@ class Execution:
         self.peak_equity = max(self.peak_equity, equity)
         drop = (self.peak_equity - equity) * 100 / self.peak_equity
         if drop >= self.limits.max_drop_from_peak_pct:
-            self.switch.engage(sell_everything=True)
+            self._engage(sell_everything=True)
         for trade in self.trades.values():
             if not trade.closed:
                 try:
@@ -266,7 +328,7 @@ class Execution:
             return
         unfinished = any(not t.closed or self.held(t) for t in self.trades.values())
         if unfinished or any(order.remaining for order in self.orders.values()):
-            self.switch.engage()  # something went wrong: the owner should look
+            self._engage()  # something went wrong: the owner should look
             return
         self.starting_cash = self.day_start_equity = self.cash()
         self.past_ids |= set(self.trades)
@@ -326,7 +388,10 @@ class Execution:
                     self.broker.cancel(order_id)
                     self.orders[order_id] = self.broker.get(order_id)
             unsold = self.held(trade) - self._open_quantity(trade.sell_ids)
-            if unsold > 0:
+            refused = sum(1 for i in trade.sell_ids if i in self.orders and self.orders[i].status == "rejected")
+            if unsold > 0 and refused >= MOST_REJECTED_SELLS:
+                self._stop_buying()  # the broker keeps refusing: do not flood it, the owner must look
+            elif unsold > 0:
                 trade.sells_sent += 1
                 order_id = f"{trade.idea.idea_id}:sell:{trade.sells_sent}"
                 trade.sell_ids.append(order_id)
@@ -336,22 +401,30 @@ class Execution:
             self._close(trade)
 
     def _close(self, trade: Trade) -> None:
-        trade.closed = True
         buy = self.orders[trade.buy_id]
         if not buy.filled:
+            trade.closed = True
             return
         sales = [self.orders[i] for i in trade.stop_ids + trade.sell_ids if i in self.orders]
-        trade.exit_reason = trade.exit_reason or "stop"
+        reason = trade.exit_reason or "stop"
         sold = sum(o.value for o in sales)
-        self.losses_in_a_row = self.losses_in_a_row + 1 if sold < buy.value else 0
         if self.store:
-            self.store.record_trade({
-                "idea_id": trade.idea.idea_id,
-                "day": trade.sent_at.astimezone(INDIA).date().isoformat(),
-                "symbol": trade.idea.symbol,
-                "strategy": trade.idea.strategy,
-                "shares": buy.filled,
-                "bought": str(buy.value),
-                "sold": str(sold),
-                "exit_reason": trade.exit_reason,
-            })
+            try:  # written first, so a failed write leaves the trade open to try again
+                self.store.record_trade({
+                    "idea_id": trade.idea.idea_id,
+                    "day": trade.sent_at.astimezone(INDIA).date().isoformat(),
+                    "symbol": trade.idea.symbol,
+                    "strategy": trade.idea.strategy,
+                    "shares": buy.filled,
+                    "bought": str(buy.value),
+                    "sold": str(sold),
+                    "exit_reason": reason,
+                })
+            except (sqlite3.Error, OSError):
+                self._unrecorded.add(trade.idea.idea_id)
+                self._stop_buying()  # the record is missing: the owner should look
+                return
+            self._unrecorded.discard(trade.idea.idea_id)
+        trade.exit_reason = reason
+        trade.closed = True
+        self.losses_in_a_row = self.losses_in_a_row + 1 if sold < buy.value else 0

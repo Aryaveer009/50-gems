@@ -28,6 +28,7 @@ class KillSwitch:
         """Without a path it only lasts as long as the program. Used in tests and demos."""
         self.path = None if path is None else Path(path)
         self._memory = None
+        self._unwritten = None  # set only while the file could not be written
 
     def state(self) -> str | None:
         """None when off. If the file cannot be understood, it counts as on."""
@@ -36,10 +37,12 @@ class KillSwitch:
         try:
             text = self.path.read_text(encoding="utf-8").strip()
         except FileNotFoundError:
-            return None
+            return self._unwritten  # None, unless the file could not be written
         except (OSError, UnicodeError):
-            return STOP_BUYING
-        return SELL_EVERYTHING if text == SELL_EVERYTHING else STOP_BUYING
+            return self._unwritten or STOP_BUYING  # unreadable counts as on, and never as less
+        answer = SELL_EVERYTHING if text == SELL_EVERYTHING else STOP_BUYING
+        # A "sell everything" that could not be written still beats an older "stop buying" in the file.
+        return SELL_EVERYTHING if self._unwritten == SELL_EVERYTHING else answer
 
     def engage(self, sell_everything: bool = False) -> None:
         # "Sell everything" is never turned back into the weaker "stop buying".
@@ -47,15 +50,24 @@ class KillSwitch:
         new = SELL_EVERYTHING if sell else STOP_BUYING
         self._memory = new
         if self.path is not None:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.path.write_text(new + "\n", encoding="utf-8")
+            try:
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                self.path.write_text(new + "\n", encoding="utf-8")
+            except OSError:
+                self._unwritten = new  # still on for this run, even though it cannot be saved
+                raise
+            self._unwritten = None
 
     def release(self, typed: str) -> bool:
         if typed != RELEASE_WORD:
             return False
         self._memory = None
+        self._unwritten = None
         if self.path is not None:
-            self.path.unlink(missing_ok=True)
+            try:
+                self.path.unlink()
+            except (FileNotFoundError, NotADirectoryError):
+                pass  # there was no file to remove
         return True
 
 

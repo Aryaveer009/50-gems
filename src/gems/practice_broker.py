@@ -70,6 +70,11 @@ class PracticeBroker:
         order = self.orders.get(client_id)
         return None if order is None else replace(order)
 
+    def all_orders(self) -> list[Order]:
+        """Every order the broker has, like an order book."""
+        self._need_connection()
+        return [replace(order) for order in self.orders.values()]
+
     def cancel(self, client_id) -> None:
         self._need_connection()
         order = self.orders.get(client_id)
