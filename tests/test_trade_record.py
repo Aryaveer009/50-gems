@@ -2,10 +2,12 @@
 
 import contextlib
 import io
+import sqlite3
 import unittest
 from datetime import timedelta
 
 from gems import trade_record
+from gems.kill_switch import STOP_BUYING
 
 from tests.test_execution import D
 from tests.test_new_day import NEXT_MORNING, tomorrow
@@ -44,6 +46,36 @@ class Record(WithFiles):
         self.run_.sync(NOW + timedelta(seconds=60))
         self.assertTrue(self.run_.trades["MADE-UP-0001"].closed)
         self.assertEqual(self.records(), [])
+
+    def fail_to_write(self, error):
+        real = self.run_.store.record_trade
+
+        def broken(record):
+            self.run_.store.record_trade = real
+            raise error
+
+        self.run_.store.record_trade = broken
+
+    def test_a_record_that_cannot_be_written_is_tried_again_not_lost(self):
+        for error in (sqlite3.OperationalError("database is locked"), OSError("disk full")):
+            with self.subTest(type(error).__name__):
+                self.setUp()
+                self.start()
+                self.fail_to_write(error)
+                self.submit()
+                self.price("100.00")
+                self.price("98.50", 2)  # the stop sells, and the record cannot be written
+                trade = self.run_.trades["MADE-UP-0001"]
+                self.assertFalse(trade.closed)  # not closed until it is written down
+                self.assertEqual(self.run_.losses_in_a_row, 0)  # and not counted yet
+                self.assertEqual(self.records(), [])
+                self.assertEqual(self.run_.switch.state(), STOP_BUYING)  # the owner should look
+                self.run_.sync(NOW + timedelta(seconds=10))  # the next look works
+                self.assertTrue(trade.closed)
+                self.assertEqual(len(self.records()), 1)
+                self.assertEqual(self.run_.losses_in_a_row, 1)
+                self.run_.sync(NOW + timedelta(seconds=11))
+                self.assertEqual((len(self.records()), self.run_.losses_in_a_row), (1, 1))
 
     def test_restarting_does_not_count_it_twice(self):
         self.lose_one()

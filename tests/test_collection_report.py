@@ -36,15 +36,16 @@ class Report(unittest.TestCase):
             code = collection_report.main(list(symbols), self.path)
         return code, out.getvalue()
 
-    def test_a_full_day_runs_from_the_open_to_the_sell_time(self):
+    def test_a_full_day_includes_the_bar_that_ends_after_the_sell_time(self):
+        # The history test rules want every bar up to 15:05, and selling at 15:00 needs a price.
         starts = expected_starts(MONDAY, LIMITS)
         self.assertEqual((len(starts), f"{starts[0]:%H:%M}", f"{starts[-1]:%H:%M}"),
-                         (69, "09:15", "14:55"))
+                         (70, "09:15", "15:00"))
         self.save(MONDAY)
         self.assertEqual(missing_bars(self.store, ["SAMPLE"], MONDAY, LIMITS), {})
 
     def test_one_missing_bar_spoils_the_day(self):
-        for gap in ("09:15", "12:00", "14:55"):
+        for gap in ("09:15", "12:00", "14:55", "15:00"):
             with self.subTest(gap):
                 self.setUp()
                 self.save(MONDAY, leave_out=(gap,))
@@ -54,7 +55,7 @@ class Report(unittest.TestCase):
     def test_every_watched_share_must_be_there(self):
         self.save(MONDAY)
         missing = missing_bars(self.store, ["SAMPLE", "OTHER"], MONDAY, LIMITS)
-        self.assertEqual((list(missing), len(missing["OTHER"])), (["OTHER"], 69))
+        self.assertEqual((list(missing), len(missing["OTHER"])), (["OTHER"], 70))
 
     def test_an_empty_watch_list_is_never_called_clean(self):
         with self.assertRaises(ValueError):

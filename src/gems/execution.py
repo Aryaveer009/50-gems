@@ -6,6 +6,7 @@ It starts a new day once the last one is finished. Give it a store to survive a 
 a kill switch that lives in a file.
 """
 
+import sqlite3
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -336,22 +337,28 @@ class Execution:
             self._close(trade)
 
     def _close(self, trade: Trade) -> None:
-        trade.closed = True
         buy = self.orders[trade.buy_id]
         if not buy.filled:
+            trade.closed = True
             return
         sales = [self.orders[i] for i in trade.stop_ids + trade.sell_ids if i in self.orders]
-        trade.exit_reason = trade.exit_reason or "stop"
+        reason = trade.exit_reason or "stop"
         sold = sum(o.value for o in sales)
-        self.losses_in_a_row = self.losses_in_a_row + 1 if sold < buy.value else 0
         if self.store:
-            self.store.record_trade({
-                "idea_id": trade.idea.idea_id,
-                "day": trade.sent_at.astimezone(INDIA).date().isoformat(),
-                "symbol": trade.idea.symbol,
-                "strategy": trade.idea.strategy,
-                "shares": buy.filled,
-                "bought": str(buy.value),
-                "sold": str(sold),
-                "exit_reason": trade.exit_reason,
-            })
+            try:  # written first, so a failed write leaves the trade open to try again
+                self.store.record_trade({
+                    "idea_id": trade.idea.idea_id,
+                    "day": trade.sent_at.astimezone(INDIA).date().isoformat(),
+                    "symbol": trade.idea.symbol,
+                    "strategy": trade.idea.strategy,
+                    "shares": buy.filled,
+                    "bought": str(buy.value),
+                    "sold": str(sold),
+                    "exit_reason": reason,
+                })
+            except (sqlite3.Error, OSError):
+                self.switch.engage()  # the record is missing: the owner should look
+                return
+        trade.exit_reason = reason
+        trade.closed = True
+        self.losses_in_a_row = self.losses_in_a_row + 1 if sold < buy.value else 0
