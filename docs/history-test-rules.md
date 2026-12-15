@@ -1,6 +1,6 @@
 # 50 GEMS: history test rules on Indian prices (Gate 1)
 
-**Status: approved by Half A, waiting for Half B.** Written 12 December 2026, last changed 15 December. It is for stage 2.
+**Status: approved by Half A and Half B.** Written 12 December 2026, last changed 16 December. It is for stage 2.
 Do not download the 5-minute history until this is approved.
 
 **Already seen:** while checking the NSE tools, one month of RELIANCE daily prices
@@ -68,4 +68,4 @@ Results for single strategies, agents or shares are shown for information only. 
 ## Approval
 
 - Half A: Aryaveer009  date: 15 December 2026
-- Half B (has read it): ________  date: ______
+- Half B (has read it): Virinchi8  date: 16 December 2026
