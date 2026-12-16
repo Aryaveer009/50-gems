@@ -69,6 +69,7 @@ On Windows use `py -3.11` in place of `python3.11`. It is kept in the `data` fol
 
 ## Read next
 
+- `docs/brain-file/README.md`: **the brain file.** Read it before starting work, and add to it after.
 - `docs/plan.md`: the plan, safety rules and who does what
 - `docs/trade-idea.md`: what passes from Half A to Half B
 - `docs/history-test-rules.md`: draft rules for the history test

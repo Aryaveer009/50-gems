@@ -1,0 +1,19 @@
+# Changes by Half B
+
+Only Half B writes here. Newest first.
+
+## 16 December 2026
+- First real connection to Upstox: the setup check is ready. Upstox refused Python's default program name (HTTP 403), so Half B now sends `50-gems` (pull request 24). Half A: your price loader needs a program name too.
+- Nine fixes: only one collection runs at a time and a bad share list shows a notification (pull request 24); the screen keeps the chosen story and day, counts clean days by `data/watch.txt` and draws unchanged candles grey (28); `schedule.py` on and off no longer lose the start or stop a running collection without saying, and take `force` (29). The scheduler changes are not tried on a real Mac job.
+- A guide for the first collection day, in `shared/First collection day.md`. Half A: you need your own key and `data/watch.txt`.
+- An on/off switch to start collection by itself each weekday morning on a Mac (pull request 29, merge after 28). Switched on nowhere yet.
+- Watchlist, 15 minute and 1 hour candles and moving averages on the Market page (pull request 28).
+- A Market page that charts the collected prices, added to pull request 28.
+- A better practice screen with TradingView's chart library (pull request 28, merge after 24). Please look: a third-party library file is added with its licence, and `.streamlit/config.toml` gets a dark theme.
+- Practice trading now waits 3 seconds for a bar's last prices, so a slightly late price still counts (pull request 27). Please review; it can go in any order.
+- Brain file added to the repo (pull request 26). Half A: please check the `half-a/` notes and correct them.
+- Live price collection from Upstox, read-only (pull request 22). Not yet connected to Upstox.
+- A checker that compares our bars with Upstox's (pull request 23).
+- One command for a collection day, a setup check, alerts and holidays; the collector now waits 15 seconds before closing a bar; seven bugs fixed (pull request 24). Merge 22, 23, 24 in that order.
+- `requirements.txt` gains `protobuf` and `websockets` (pull request 22). Please agree.
+- Proposal on the AI agents with five questions (pull request 25). Please answer.
