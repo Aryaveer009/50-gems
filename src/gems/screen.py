@@ -13,11 +13,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import streamlit as st
 
 from gems.chart import FELL, HEIGHT, ROSE, market_chart, price_chart
+from gems.collect_day import read_watch
 from gems.collection_report import CLEAN_DAYS_NEEDED
 from gems.demo import STORIES, Demo
 from gems.kill_switch import data_folder, default_switch
 from gems.market_view import average, collected, combine
 from gems.risk_limits import load_limits
+from gems.upstox_feed import parse_shares
 
 STYLE = f"""
 <style>
@@ -80,7 +82,9 @@ def practice_page() -> None:
     st.warning("SAMPLE DATA. Made-up share and prices. Practice only: no real orders, no broker charges.")
 
     pick, one, rest, again = st.columns([5, 1.4, 1.4, 1.4], vertical_alignment="bottom")
-    story = pick.selectbox("Made-up price story", list(STORIES))
+    # Streamlit forgets a box that is not on the page, so bring the story back after Market.
+    st.session_state.setdefault("story_box", st.session_state.get("story", next(iter(STORIES))))
+    story = pick.selectbox("Made-up price story", list(STORIES), key="story_box")
     if st.session_state.get("story") != story:
         st.session_state.story = story
         st.session_state.demo = Demo(story, default_switch())
@@ -111,7 +115,7 @@ def practice_page() -> None:
     with left:
         st.iframe(price_chart(data), height=HEIGHT)  # our own page, never anything typed in
         st.caption(
-            "Each candle is 5 minutes: blue rose, red fell. Purple arrows are what the bot bought and "
+            "Each candle is 5 minutes: blue rose, red fell, grey stayed flat. Purple arrows are what the bot bought and "
             "sold. The blue area is the possible gain, the red area is what is at risk. Drag to move, "
             "scroll to zoom. Chart library: TradingView Lightweight Charts."
         )
@@ -187,6 +191,20 @@ def ticker(name: str, last, change, change_pct, items: list[tuple], frame: str =
                 unsafe_allow_html=True)
 
 
+def keep_day(newest) -> None:
+    """Remember an older day the user picked. Picking the newest follows later days again."""
+    chosen = st.session_state.day
+    st.session_state.older_day = None if chosen == newest else chosen
+
+
+def watched_names() -> list[str] | None:
+    """The shares in data/watch.txt, the ones a collection day counts. None if it cannot be read."""
+    try:
+        return list(parse_shares(read_watch(data_folder() / "watch.txt")).values())
+    except ValueError:
+        return None
+
+
 @st.fragment(run_every="30s")  # picks up new bars while the collector runs
 def market_page() -> None:
     found = collected(data_folder())
@@ -201,7 +219,10 @@ def market_page() -> None:
     frame_col, day_col, lines_col = st.columns([2, 2, 1.4], vertical_alignment="bottom")
     frame = frame_col.radio("Candles", list(FRAMES), horizontal=True, key="frame")
     everything = sorted({d for s in found.symbols for d in found.days(s)}, reverse=True)
-    day = day_col.selectbox("Day", everything, format_func=lambda d: f"{d:%a %d %b %Y}")
+    older = st.session_state.get("older_day")
+    st.session_state.day = older if older in everything else everything[0]
+    day = day_col.selectbox("Day", everything, format_func=lambda d: f"{d:%a %d %b %Y}", key="day",
+                            on_change=keep_day, args=(everything[0],))
     averages = lines_col.checkbox("Moving averages", value=True, key="averages")
 
     left, right = st.columns([3.1, 1.15], gap="medium")
@@ -224,16 +245,21 @@ def market_page() -> None:
                 ("Up to", f"{seen.until:%H:%M}")], frame)
         st.iframe(market_chart(symbol, candles, times, minutes, lines), height=HEIGHT)
         note = "A gap in the chart is a candle that was not fully saved. Nothing is filled in."
-        if averages:
+        if any(points for _, points in lines):
             note += f" Moving averages: white is {AVERAGES[0]} candles, purple is {AVERAGES[1]}."
+        elif averages:
+            note += f" No moving averages here: they need at least {AVERAGES[0]} candles in a row."
         st.caption(note)
     with right:
         saved = seen.expected - seen.missing
         card("This day", [("Bars saved", f"{saved} of {seen.expected}", ""),
                           ("Status", "complete" if not seen.missing else "not complete", "")])
-        clean = found.clean_days(found.symbols, limits)
+        names = watched_names()
+        clean = found.clean_days(names or found.symbols, limits)
         card("Gate 1 collection", [("Clean days", f"{clean} of {CLEAN_DAYS_NEEDED}", "")])
         st.progress(min(clean / CLEAN_DAYS_NEEDED, 1.0))
+        if names is None:
+            st.caption("data/watch.txt could not be read, so every saved share is counted.")
 
 
 page = st.radio("View", ["Practice", "Market"], horizontal=True, label_visibility="collapsed",

@@ -17,6 +17,7 @@ HEIGHT = 480
 
 # Checked to stay readable and tell apart on the dark chart, also with colour blindness.
 ROSE, FELL, TRADE, ENTRY = "#3d8bfd", "#ef5350", "#b86ef0", "#d1d4dc"
+FLAT = "#898781"
 ROOM = timedelta(minutes=30)  # empty space after the story, for the price labels
 
 
@@ -26,8 +27,11 @@ def clock_seconds(moment) -> int:
 
 
 def _candle(start, open_, high, low, close) -> dict:
-    return {"time": clock_seconds(start), "open": float(open_), "high": float(high),
-            "low": float(low), "close": float(close)}
+    candle = {"time": clock_seconds(start), "open": float(open_), "high": float(high),
+              "low": float(low), "close": float(close)}
+    if close == open_:  # it did not move, so it is neither blue nor red
+        candle.update(color=FLAT, wickColor=FLAT)
+    return candle
 
 
 def chart_payload(data: dict) -> dict:
