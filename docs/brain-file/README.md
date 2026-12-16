@@ -1,4 +1,4 @@
-# Project brain: 50 GEMS
+# Brain file: 50 GEMS
 
 A short, shared picture of the project for both of us. Open the `docs/` folder in Obsidian (see [docs/obsidian.md](../obsidian.md)).
 
@@ -9,10 +9,21 @@ A short, shared picture of the project for both of us. Open the `docs/` folder i
 - [Trade idea format](shared/Trade%20idea%20format.md), [Risk limits](shared/Risk%20limits.md), [History test rules](shared/History%20test%20rules.md), [Pull requests](shared/Pull%20requests.md), [Research notes](shared/Research%20notes.md), [Glossary](shared/Glossary.md).
 - [Half A overview](half-a/Half%20A%20overview.md) and [Half B overview](half-b/Half%20B%20overview.md).
 
+## What changed lately
+- [Changes by Half A](changes-half-a.md)
+- [Changes by Half B](changes-half-b.md)
+
 ## Keeping it the same for both of us
-1. Before starting work: `git pull` on `main`.
-2. Each person edits the notes for their own half (`half-a/` or `half-b/`). Shared notes are changed by agreement.
-3. Put note changes in the same pull request as the work they describe. The other person approves it.
+**Before starting work**
+1. `git checkout main && git pull`
+2. Read both change files above. To see recent edits to the brain file: `git log --oneline -10 -- docs/brain-file`
+
+**After finishing work**
+1. Add an entry to your own change file.
+2. Update the notes for your own half (`half-a/` or `half-b/`). Shared notes are changed by agreement.
+3. Put these in the same pull request as the work. The other person approves and merges it.
+
+Both copies are the same once every pull request is merged and you have both pulled.
 
 The source of truth is the code, the files in `docs/` and the pull requests. A note can be out of date.
 

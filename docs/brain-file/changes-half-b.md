@@ -1,0 +1,11 @@
+# Changes by Half B
+
+Only Half B writes here. Newest first.
+
+## 16 December 2026
+- Brain file added to the repo (pull request 26). Half A: please check the `half-a/` notes and correct them.
+- Live price collection from Upstox, read-only (pull request 22). Not yet connected to Upstox.
+- A checker that compares our bars with Upstox's (pull request 23).
+- One command for a collection day, a setup check, alerts and holidays; the collector now waits 15 seconds before closing a bar; seven bugs fixed (pull request 24). Merge 22, 23, 24 in that order.
+- `requirements.txt` gains `protobuf` and `websockets` (pull request 22). Please agree.
+- Proposal on the AI agents with five questions (pull request 25). Please answer.

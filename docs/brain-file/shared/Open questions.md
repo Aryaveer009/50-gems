@@ -9,6 +9,7 @@ Last checked: 2026-12-16
 - The history test rules need the commit ID and charges written in before any run. [docs]
 
 **To agree**
+- May each of us merge our own brain-file-only pull requests without waiting for approval? Today the rule is that the other person approves.
 - May we fill a gap left by a dropped connection from Upstox's own candles? It changes what "clean" means.
 - Should a day with wrong prices (not just missing bars) stop counting as clean?
 - The five questions on agents (pull request 25).
