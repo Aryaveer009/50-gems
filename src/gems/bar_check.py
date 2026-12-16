@@ -9,6 +9,7 @@ Volume is not compared: the live stream we use does not carry all of it.
 Use the same shares as for upstox_feed.py. It saves nothing.
 """
 
+import http.client
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -108,8 +109,9 @@ def main(arguments: list[str], path: Path | None = None,
                 theirs, dropped = parse_candles(symbol, fetch(intraday_url(key)))
             except AuthError:
                 raise
-            except PriceError as error:
-                print(f"{symbol}: could not check: {error}")
+            except (PriceError, http.client.HTTPException) as error:
+                reason = error if isinstance(error, PriceError) else "the reply was cut off"
+                print(f"{symbol}: could not check: {reason}")
                 clean = False
                 continue
             now = clock()

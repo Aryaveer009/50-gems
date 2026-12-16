@@ -357,3 +357,18 @@ To check before the run:
   means no bar is missing, not that its prices are right.
 - `live.py` (practice trading on live prices) closes bars with no wait at all. Look at this before
   it is ever connected to the real feed.
+
+## 16 December 2026, a bug hunt through the collection code
+Seven problems were reproduced with made-up data and fixed, each with a test that failed first.
+- The collector died silently (no notification, nothing in the log) on a failed bar save, a price
+  that rounds to 0.00, an absurd timestamp or a text message. Now a bad message or price is skipped,
+  a failed save loses only that bar, and anything else that stops it is written to the log and
+  notified (kind and place only, never the error's words).
+- A price dated far ahead would have made every real price of that share look late. It is skipped.
+- A reply cut off half way (`http.client.IncompleteRead`) is now an ordinary failure everywhere the
+  download functions are used. Half A's `http_fetch` itself is unchanged: it could catch it too.
+- `collect_day.py` started after a day is over (nothing saved) or at a weekend now waits for the next
+  market day, instead of exiting.
+- `check_setup.py` shows a market status it does not know as a warning, not a failure.
+332 tests pass on a Mac. 18 fixes were broken one at a time in a copy and a test failed each time.
+The made-up full day gave the same results as before.

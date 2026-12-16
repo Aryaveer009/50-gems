@@ -6,6 +6,7 @@ stream and listens for a few seconds. It only reads; it saves nothing and cannot
     .venv/bin/python src/gems/check_setup.py
 """
 
+import http.client
 import sys
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
@@ -44,8 +45,8 @@ def _holiday_check(fetch: Callable[[str], str], now: datetime, limits: RiskLimit
         closed, special = parse_holidays(fetch(HOLIDAYS_URL))
     except AuthError:
         raise
-    except PriceError as error:
-        print(f"WARN could not read the holiday list: {error}")
+    except (PriceError, http.client.HTTPException) as error:
+        print(f"WARN could not read the holiday list: {type(error).__name__}")
         return
     today = now.astimezone(INDIA).date()
     if today in closed:
@@ -59,15 +60,17 @@ def _holiday_check(fetch: Callable[[str], str], now: datetime, limits: RiskLimit
 def _listen(socket, names: dict[str, str], clock: Callable[[], datetime]):
     """Waits briefly for the market status and a price for each share."""
     status, heard, priced, deadline = None, False, set(), clock() + LISTEN_FOR
-    while clock() < deadline and not (status and priced >= set(names.values())):
+    while clock() < deadline and not (status is not None and priced >= set(names.values())):
         try:
             raw = socket.recv(timeout=1)
         except TimeoutError:
             continue
+        if isinstance(raw, str):
+            continue  # not the usual format
         heard = True
         response = upstox_feed.decode(raw)
         if "NSE_EQ" in response.marketInfo.segmentStatus:
-            status = proto.MarketStatus.Name(response.marketInfo.segmentStatus["NSE_EQ"])
+            status = response.marketInfo.segmentStatus["NSE_EQ"]
         priced |= {tick.symbol for tick in upstox_feed.ticks_from(response, names, {})}
     return heard, status, priced
 
@@ -89,7 +92,12 @@ def _stream_check(fetch, open_socket, names: dict[str, str], clock) -> bool:
         print("FAIL no message from the price stream")
         return False
     print("OK   the price stream opened")
-    print(f"OK   NSE shares market: {status}" if status else "WARN no market status came")
+    if status is None:
+        print("WARN no market status came")
+    elif status in proto.MarketStatus.values():
+        print(f"OK   NSE shares market: {proto.MarketStatus.Name(status)}")
+    else:
+        print(f"WARN NSE shares market: a status this program does not know ({status})")
     print(f"OK   a price came for {len(priced)} of {len(names)} shares")
     missing = [name for name in names.values() if name not in priced]
     if missing:

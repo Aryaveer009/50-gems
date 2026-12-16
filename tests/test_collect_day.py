@@ -1,10 +1,12 @@
 """One command for a whole collection day. Made-up times; nothing goes online and nothing sleeps."""
 
 import contextlib
+import http.client
 import io
 import tempfile
 import unittest
 from datetime import timedelta
+from decimal import Decimal
 from pathlib import Path
 
 try:  # skip only when the two libraries are missing, never because our own code is broken
@@ -15,6 +17,8 @@ except ImportError:
 else:
     from gems import collect_day
 
+from gems.bar_store import BarStore
+from gems.bars import Bar
 from tests.test_risk_engine import at
 from tests.test_upstox_feed import KEY, message
 
@@ -61,6 +65,11 @@ class Day(unittest.TestCase):
             code = collect_day.main([], self.folder, lambda: self.now, sleep, **parts)
         return code, out.getvalue()
 
+    def saved_today(self, day="2027-01-04"):
+        price = Decimal(100)
+        BarStore(self.folder / "prices.db").save(
+            Bar("SAMPLE", at(f"{day}T10:00:00+05:30"), price, price, price, price, 1))
+
     def names(self):
         return [call[0] for call in self.calls]
 
@@ -84,16 +93,58 @@ class Day(unittest.TestCase):
         self.assertNotIn("cannot be a clean day", text)
 
     def test_after_the_day_is_over_it_only_checks_and_counts(self):
+        self.saved_today()
         code, _ = self.run_day("2027-01-04T15:10:00+05:30")
         self.assertEqual((code, self.names()), (0, ["check", "report"]))
 
-    def test_a_weekend_does_nothing_and_never_reads_the_key(self):
-        def never():
-            raise AssertionError("the key was read")
+    def test_started_the_evening_before_it_waits_for_the_next_morning(self):
+        code, text = self.run_day("2027-01-04T20:00:00+05:30")
+        self.assertEqual((code, self.names()), (0, ["awake", "collect", "check", "report"]))
+        self.assertEqual(self.calls[1][1], "09:10:00")
+        self.assertEqual(self.now.date().isoformat(), "2027-01-05")
+        self.assertIn("2027-01-05", text)
+        self.assertNotIn("cannot be a clean day", text)
 
-        code, text = self.run_day("2027-01-09T09:00:00+05:30", connect=never)
-        self.assertEqual((code, self.calls), (0, []))
-        self.assertIn("weekend", text)
+    def test_started_on_friday_evening_or_at_the_weekend_it_waits_for_monday(self):
+        for start in ("2027-01-08T18:00:00+05:30", "2027-01-09T09:00:00+05:30",
+                      "2027-01-10T23:00:00+05:30"):
+            with self.subTest(start):
+                self.calls.clear()
+                self.run_day(start)
+                self.assertEqual((self.names()[1], self.now.date().isoformat()),
+                                 ("collect", "2027-01-11"))
+
+    def test_waiting_for_the_next_day_skips_a_holiday(self):
+        closed = {at("2027-01-05T00:00:00+05:30").date(): "Made-up Day"}
+        self.run_day("2027-01-04T20:00:00+05:30", closed_days=lambda fetch: closed)
+        self.assertEqual(self.now.date().isoformat(), "2027-01-06")
+
+    def test_a_crash_is_told_and_written_down(self):
+        def crash(names, fetch, should_stop):
+            raise RuntimeError("cannot open wss://x?code=SECRETCODE")
+
+        code, text = self.run_day("2027-01-04T09:10:00+05:30", collect=crash)
+        self.assertEqual(code, 1)
+        self.assertIn("RuntimeError", self.alerts[0])
+        kept = (self.folder / "collect-2027-01-04.log").read_text(encoding="utf-8")
+        self.assertIn("RuntimeError", kept)
+        for words in (text, kept, self.alerts[0]):
+            self.assertNotIn("SECRETCODE", words)
+
+    def test_a_crash_while_checking_afterwards_is_told_too(self):
+        def crash(arguments):
+            raise ValueError("odd data")
+
+        code, _ = self.run_day("2027-01-04T09:10:00+05:30", check=crash)
+        self.assertEqual(code, 1)
+        self.assertIn("ValueError", self.alerts[-1])
+
+    def test_a_holiday_reply_cut_off_half_way_does_not_stop_the_day(self):
+        def cut_off(fetch):
+            raise http.client.IncompleteRead(b"half")
+
+        code, _ = self.run_day("2027-01-04T09:10:00+05:30", closed_days=cut_off)
+        self.assertEqual((code, self.names()), (0, ["awake", "collect", "check", "report"]))
 
     def test_no_share_list_is_explained_and_nothing_starts(self):
         def never():

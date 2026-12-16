@@ -1,6 +1,7 @@
 """The check to run before a collection day. Made-up replies and messages; nothing goes online."""
 
 import contextlib
+import http.client
 import io
 import json
 import tempfile
@@ -178,6 +179,27 @@ class Check(unittest.TestCase):
         code, text = self.run_check([error])
         self.assertEqual(code, 1)
         self.assertIn("FAIL the price stream: OSError", text)
+
+    def test_a_market_status_we_do_not_know_is_only_a_warning(self):
+        odd = proto.FeedResponse(type=proto.market_info)
+        odd.marketInfo.segmentStatus["NSE_EQ"] = 9
+        code, text = self.run_check([odd.SerializeToString(), snapshot(*KEYS)])
+        self.assertEqual(code, 0)
+        self.assertIn("WARN NSE shares market: a status this program does not know (9)", text)
+
+    def test_a_text_message_is_skipped(self):
+        code, text = self.run_check(["hello", status_message(), snapshot(*KEYS)])
+        self.assertEqual(code, 0)
+        self.assertIn("Ready", text)
+
+    def test_a_reply_cut_off_half_way_is_handled(self):
+        def fetch(url):
+            raise http.client.IncompleteRead(b"half")
+
+        code, text = self.run_check(fetch=fetch)
+        self.assertEqual(code, 1)
+        self.assertIn("WARN could not read the holiday list", text)
+        self.assertIn("FAIL the price stream", text)
 
     def test_it_only_asks_upstox_for_the_two_things_it_needs(self):
         self.run_check()

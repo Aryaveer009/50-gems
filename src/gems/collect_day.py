@@ -1,6 +1,7 @@
 """One command for a whole collection day: wait, collect, stop, check the bars, count clean days.
 
-Start it any time before 09:10 India time on a weekday and leave the computer on. It begins at
+Start it before 09:10 India time and leave the computer on. Started after a day is over (with
+nothing saved that day) or at a weekend, it waits for the next market day. It begins at
 09:10, stops at 15:10, compares the bars with Upstox's own and says how many clean days there
 are. It only reads prices; there is no order code here.
 
@@ -13,12 +14,14 @@ saved for 12 minutes while the market is open, and when the day is over.
 """
 
 import contextlib
+import http.client
 import os
 import subprocess
 import sys
 import time
+import traceback
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -125,6 +128,25 @@ class _WatchedStore(BarStore):
         self.watchdog.saved(self.clock())
 
 
+def _next_weekday(day: date) -> date:
+    day += timedelta(days=1)
+    while day.weekday() >= 5:
+        day += timedelta(days=1)
+    return day
+
+
+def _day_to_collect(folder: Path, now: datetime) -> date:
+    """Today, unless today is over with nothing saved, or is a weekend: then the next weekday."""
+    today = now.astimezone(INDIA).date()
+    if today.weekday() >= 5:
+        return _next_weekday(today)
+    stops = datetime.combine(today, load_limits().sell_everything_at, INDIA) + AFTER_SELL_TIME
+    prices = folder / "prices.db"
+    if now < stops or (prices.exists() and today in BarStore(prices).days()):
+        return today
+    return _next_weekday(today)
+
+
 def _keep_awake() -> None:
     command = awake_command(sys.platform, os.getpid())
     if command:
@@ -145,39 +167,48 @@ def main(arguments: list[str], folder: Path | None = None,
         print("This takes no words. List the shares in data/watch.txt.")
         return 2
     folder = folder or data_folder()
-    today = clock().astimezone(INDIA).date()
-    if today.weekday() >= 5:
-        print("It is the weekend: nothing to collect.")
-        return 0
     try:
         watch = read_watch(folder / "watch.txt")
     except ValueError as error:
         print(error)
         return 2
     folder.mkdir(parents=True, exist_ok=True)
-    with open(folder / f"collect-{today}.log", "a", encoding="utf-8") as log, \
+    day = _day_to_collect(folder, clock())
+    with open(folder / f"collect-{day}.log", "a", encoding="utf-8") as log, \
             contextlib.redirect_stdout(_Both(sys.stdout, log)):
-        return _day(watch, folder, today, clock, sleep, collect, check, report, connect,
-                    keep_awake, closed_days, alert)
+        try:
+            return _day(watch, folder, day, clock, sleep, collect, check, report, connect,
+                        keep_awake, closed_days, alert)
+        except Exception as error:  # anything else: never stop without saying so
+            where = traceback.extract_tb(error.__traceback__)[-1]
+            # The kind and the place only: the words could hold a private address.
+            message = f"Collection stopped unexpectedly: {type(error).__name__}"
+            print(f"{message} ({Path(where.filename).name} line {where.lineno})")
+            alert(message)
+            return 1
 
 
-def _holiday(fetch, today, closed_days) -> str | None:
-    """Today's holiday name, or None. A list we cannot read does not stop the day."""
+def _holidays(fetch, closed_days) -> dict:
+    """Closed days and their names. A list we cannot read does not stop the day."""
     try:
-        return closed_days(fetch).get(today)
+        return closed_days(fetch)
     except AuthError:
         raise
-    except PriceError as error:
-        print(f"could not read the holiday list: {error}")
-        return None
+    except (PriceError, http.client.HTTPException) as error:
+        print(f"could not read the holiday list: {type(error).__name__}")
+        return {}
 
 
-def _day(watch, folder, today, clock, sleep, collect, check, report, connect, keep_awake,
+def _day(watch, folder, day, clock, sleep, collect, check, report, connect, keep_awake,
          closed_days, alert) -> int:
     limits, names = load_limits(), upstox_feed.parse_shares(watch)
     prices = folder / "prices.db"
-    opens = datetime.combine(today, limits.market_opens_at, INDIA)
-    stops = datetime.combine(today, limits.sell_everything_at, INDIA) + AFTER_SELL_TIME
+
+    def times(on):  # market open, and when to stop collecting
+        return (datetime.combine(on, limits.market_opens_at, INDIA),
+                datetime.combine(on, limits.sell_everything_at, INDIA) + AFTER_SELL_TIME)
+
+    opens, stops = times(day)
     check = check or (lambda shares: bar_check.main(shares, prices))
     report = report or (lambda symbols: collection_report.main(symbols, prices))
     connect = connect or (lambda: http_fetch(load_token(), base_url=UPSTOX))
@@ -185,7 +216,7 @@ def _day(watch, folder, today, clock, sleep, collect, check, report, connect, ke
 
     def watched_collect(shares, fetch, should_stop):
         watchdog = Watchdog(alert, max(opens, clock()),  # a late start is not a silence
-                            datetime.combine(today, limits.sell_everything_at, INDIA))
+                            datetime.combine(day, limits.sell_everything_at, INDIA))
 
         def look_then_ask():
             watchdog.look(clock())
@@ -201,12 +232,18 @@ def _day(watch, folder, today, clock, sleep, collect, check, report, connect, ke
     if clock() < stops:
         try:
             fetch = connect()  # now, so a missing key is found before any waiting
-            holiday = _holiday(fetch, today, closed_days)
-            if holiday:
-                print(f"Today is a market holiday: {holiday}. Nothing to collect.")
-                alert(f"Market holiday today: {holiday}. Nothing to collect.")
+            closed = _holidays(fetch, closed_days)
+            today = clock().astimezone(INDIA).date()
+            if day == today and day in closed:
+                print(f"Today is a market holiday: {closed[day]}. Nothing to collect.")
+                alert(f"Market holiday today: {closed[day]}. Nothing to collect.")
                 return 0
+            while day in closed:
+                day = _next_weekday(day)
+            opens, stops = times(day)
             keep_awake()
+            if day != today:
+                print(f"Nothing left to collect today. Waiting for {day}.")
             if clock() > opens:
                 print(f"Started after {opens:%H:%M}: the first bars are missing, "
                       "so today cannot be a clean day.")
