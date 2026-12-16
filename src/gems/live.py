@@ -5,7 +5,7 @@ second, so bars finish and time limits act even when no price arrives.
 """
 
 from collections.abc import Callable, Mapping
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from gems.bar_store import BarStore
 from gems.bars import INDIA, Bar
@@ -14,6 +14,10 @@ from gems.price_feed import PriceFeed, Tick
 from gems.risk_engine import Decision
 from gems.strategies.breakout import evaluate
 from gems.trade_idea import TradeIdea
+
+# Wait this long after a bar ends before closing it by the clock, so its last prices can arrive.
+# Kept short: a strategy's idea is refused after 60 seconds, and a price is stale after 10.
+LAST_PRICE_WAIT = timedelta(seconds=3)
 
 
 class PracticeSession:
@@ -40,7 +44,7 @@ class PracticeSession:
 
     def on_time(self, now: datetime) -> None:
         self.execution.sync(now)
-        for bar in self.feed.close_due(now):
+        for bar in self.feed.close_due(now - LAST_PRICE_WAIT):
             self._bar_finished(bar, now)
 
     def _bar_finished(self, bar: Bar, now: datetime) -> None:

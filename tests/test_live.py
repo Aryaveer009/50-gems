@@ -49,16 +49,19 @@ class Session(unittest.TestCase):
         self.now = moment
         self.session.on_tick(Tick("SAMPLE", D(value), moment, 10), moment)
 
-    def breakout(self):
+    def breakout(self, without_last_price=False):
         """13 quiet bars and one that breaks out, four prices to a bar."""
-        for index, row in enumerate([QUIET] * 13 + [UP]):
+        rows = [QUIET] * 13 + [UP]
+        for index, row in enumerate(rows):
             start = at("09:15:00") + index * timedelta(minutes=5)
             opening, high, low, close = row
             for seconds, value in ((1, opening), (60, high), (120, low), (299, close)):
+                if without_last_price and index == len(rows) - 1 and seconds == 299:
+                    return
                 self.price(value, start + timedelta(seconds=seconds))
 
     def finish_bar(self):
-        self.now = at("10:25:01")
+        self.now = at("10:25:04")  # a few seconds after it ended
         self.session.on_time(self.now)
 
     def test_prices_become_a_trade_that_is_sold(self):
@@ -68,11 +71,25 @@ class Session(unittest.TestCase):
         ((idea, decision),) = self.session.decisions
         self.assertTrue(decision.approved, decision.reasons)
         self.assertEqual(idea.buy_price, D("100.90"))
-        self.price("100.90", at("10:25:02"))
+        self.price("100.90", at("10:25:05"))
         self.price("103.30", at("10:25:30"))
         self.price("103.30", at("10:25:31"))
         trade = self.session.execution.trades[idea.idea_id]
         self.assertEqual((trade.closed, trade.exit_reason), (True, "target"))
+
+    def test_the_last_price_of_a_bar_counts_when_it_arrives_a_little_late(self):
+        self.breakout(without_last_price=True)
+        self.session.on_time(at("10:25:01"))  # the bar has ended, its last price is on the way
+        self.session.on_tick(Tick("SAMPLE", D("100.90"), at("10:24:59"), 10), at("10:25:02"))
+        self.finish_bar()
+        ((idea, decision),) = self.session.decisions
+        self.assertEqual(idea.buy_price, D("100.90"))  # the real last price of the bar
+        self.assertTrue(decision.approved, decision.reasons)
+
+    def test_it_does_not_wait_long(self):
+        self.breakout()
+        self.session.on_time(at("10:25:03"))
+        self.assertEqual(len(self.session.decisions), 1)
 
     def test_the_strategy_as_it_is_buys_nothing(self):
         self.start(strategy=evaluate)
@@ -117,7 +134,7 @@ class Session(unittest.TestCase):
         """Bought, with the newest price at 10:25:30."""
         self.breakout()
         self.finish_bar()
-        self.price("100.90", at("10:25:02"))
+        self.price("100.90", at("10:25:05"))
         self.price("101.00", at("10:25:30"))
         ((idea, _),) = self.session.decisions
         return self.session.execution.trades[idea.idea_id]
