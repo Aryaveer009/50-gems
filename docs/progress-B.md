@@ -327,3 +327,10 @@ To check before the run:
 - You still have to start it each morning. Nothing is scheduled.
 - A Mac with the lid closed may still sleep. Keep it open and on power.
 - Market holidays are not known: on a holiday it connects, saves nothing and ends at 15:10.
+
+## 16 December 2026, setup check before a collection day
+- Done: `src/gems/check_setup.py` checks the share list and the key, says whether the next day is a
+  market holiday (Upstox's list), opens the live stream and listens for up to 15 seconds. It works
+  with the market closed, saves nothing and cannot trade. Made-up data only.
+- Run: `.venv/bin/python src/gems/check_setup.py`
+- The holiday list is only shown here. The collector and the risk checks still do not use it.
