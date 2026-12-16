@@ -114,6 +114,7 @@ class Demo:
             "bars": made_up_bars(),
             "prices": list(self.seen_prices),
             "fills": list(self.fills),
+            "since": self.idea.created_at,
             "levels": [
                 ("Target", self.idea.target_price),
                 ("Buy at", self.idea.buy_price),
@@ -122,6 +123,26 @@ class Demo:
             # The story's last moment, so the chart does not jump at every step.
             "until": self.idea.created_at + timedelta(seconds=longest),
         }
+
+    def _events(self, trade, bought: int) -> list[tuple[str, str]]:
+        """What happened so far, oldest first, in plain words."""
+        made = self.idea.created_at.strftime("%H:%M:%S")
+        events = [(made, f"The {self.idea.strategy} rule suggested buying at ₹{self.idea.buy_price:,.2f}.")]
+        if not self.decision.approved:
+            return events + [(made, "The risk check blocked it: no order was sent.")]
+        events.append((made, f"The risk check passed: a buy for {self.decision.quantity} shares was sent."))
+        events += [(f"{fill['time']:%H:%M:%S}",
+                    f"{fill['side']} {fill['shares']} shares at ₹{fill['price']:,.2f}.")
+                   for fill in self.fills]
+        if trade and trade.closed:
+            why = f"The trade is closed. Why: {trade.exit_reason}." if bought else \
+                "The buy was not filled in time, so it was cancelled."
+            events.append((self.now.strftime("%H:%M:%S"), why))
+        return events
+
+    def run_to_end(self) -> None:
+        while not self.done:
+            self.step()
 
     def view(self) -> dict:
         """Everything the screen shows, read from the order handling."""
@@ -145,7 +166,34 @@ class Demo:
             status = f"Holding {held} shares."
         else:
             status = "Buy order is waiting. Accepted is not the same as filled."
+        shares = self.decision.quantity if self.decision.approved else 0
+        risk_each = self.idea.buy_price - self.idea.stop_price
+        gain_each = self.idea.target_price - self.idea.buy_price
+        bars = made_up_bars()
+        seen = [p["price"] for p in self.seen_prices]
+        last = self.price if self.price is not None else bars[-1].close
+        opened = bars[0].open
+        if trade is None:
+            stage = "Blocked" if not self.decision.approved else "No order"
+        elif trade.closed:
+            stage = "Closed" if bought else "Not filled"
+        else:
+            stage = "In the trade" if held else "Waiting to fill"
         return {
+            "stage": stage,
+            "shares": shares,
+            "at_risk": shares * risk_each,
+            "could_gain": shares * gain_each,
+            "reward_to_risk": gain_each / risk_each,
+            "ticker": {
+                "last": last,
+                "change": last - opened,
+                "change_pct": (last - opened) * 100 / opened,
+                "open": opened,
+                "high": max([bar.high for bar in bars] + seen),
+                "low": min([bar.low for bar in bars] + seen),
+            },
+            "events": self._events(trade, bought),
             "status": status,
             "time": self.now.strftime("%H:%M:%S"),
             "price": self.price,

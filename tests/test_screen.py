@@ -4,13 +4,20 @@ import importlib.util
 import os
 import tempfile
 import unittest
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from unittest import mock
 
+from gems.chart import LIBRARY, TRADE, chart_payload, price_chart
 from gems.demo import STORIES, Demo
 
 SCREEN = Path(__file__).resolve().parents[1] / "src" / "gems" / "screen.py"
+
+
+def wall(clock):
+    """The number the chart uses for a clock time on the made-up day."""
+    return int(datetime.fromisoformat(f"2027-01-04T{clock}:00+00:00").timestamp())
 
 
 def play(story):
@@ -75,22 +82,77 @@ class Stories(unittest.TestCase):
         demo.step()
         self.assertEqual([f["side"] for f in demo.chart()["fills"]], ["Bought", "Sold"])
 
+    def test_the_figures_beside_the_chart(self):
+        view = Demo("Price reaches the target").view()
+        self.assertEqual((view["shares"], view["at_risk"], view["could_gain"]),
+                         (198, Decimal("237.60"), Decimal("475.20")))
+        self.assertEqual(view["reward_to_risk"], 2)
+        self.assertEqual(view["stage"], "Waiting to fill")
+        self.assertEqual(view["ticker"]["open"], Decimal("100.00"))
+
+    def test_the_stage_and_the_story_of_what_happened(self):
+        for story, stage, last_words in (
+            ("Price reaches the target", "Closed", "Why: target."),
+            ("Price never comes down to our buy", "Not filled", "cancelled."),
+            ("Blocked: price data is old", "Blocked", "no order was sent."),
+        ):
+            with self.subTest(story):
+                demo = Demo(story)
+                demo.run_to_end()
+                view = demo.view()
+                self.assertEqual(view["stage"], stage)
+                self.assertTrue(view["events"][-1][1].endswith(last_words), view["events"])
+        self.assertEqual(Demo("Blocked: price data is old").view()["at_risk"], 0)
+
     def test_the_idea_comes_from_the_strategy(self):
         self.assertEqual(Demo("Price reaches the target").idea.strategy, "breakout")
 
 
-@unittest.skipUnless(importlib.util.find_spec("altair"), "altair is not installed")
 class Chart(unittest.TestCase):
     def test_times_are_shown_as_india_clock_time(self):
-        from gems.chart import price_chart
-
         demo = Demo("Price reaches the target")
         demo.step()
-        drawn = str(price_chart(demo.chart()).to_dict())
-        self.assertIn("2027-01-04T09:15:40Z", drawn)  # first candle
-        self.assertIn("2027-01-04T10:25:01Z", drawn)  # the buy
-        self.assertIn("Bought 198", drawn)
-        self.assertNotIn("Sold", drawn)
+        drawn = chart_payload(demo.chart())
+        self.assertEqual(drawn["candles"][0]["time"], wall("09:15"))
+        self.assertEqual(drawn["markers"], [{"time": wall("10:25"), "color": TRADE, "position": "belowBar",
+                                             "shape": "arrowUp", "text": "Bought 198"}])
+
+    def test_prices_after_the_idea_build_their_own_candles(self):
+        demo = Demo("Price reaches the target")
+        demo.run_to_end()
+        drawn = chart_payload(demo.chart())
+        after = [c for c in drawn["candles"] if c["time"] >= wall("10:25") and "open" in c]
+        self.assertEqual([(c["time"], c["open"], c["close"]) for c in after],
+                         [(wall("10:25"), 100.9, 100.9), (wall("10:30"), 102.1, 102.1),
+                          (wall("10:35"), 103.3, 103.3)])
+        self.assertEqual([m["text"] for m in drawn["markers"]], ["Bought 198", "Sold 198"])
+        self.assertEqual(drawn["markers"][1]["time"], wall("10:35"))
+        times = [c["time"] for c in drawn["candles"]]
+        self.assertEqual(times, sorted(set(times)))  # the chart refuses repeats and wrong order
+
+    def test_a_line_traces_the_price_after_the_idea(self):
+        demo = Demo("Price reaches the target")
+        self.assertEqual(chart_payload(demo.chart())["path"], [])  # nothing has happened yet
+        demo.run_to_end()
+        self.assertEqual(chart_payload(demo.chart())["path"], [
+            {"time": wall(clock), "value": value}
+            for clock, value in (("10:20", 100.9), ("10:25", 100.9), ("10:30", 102.1), ("10:35", 103.3))])
+
+    def test_the_gain_and_risk_areas_start_at_the_idea(self):
+        drawn = chart_payload(Demo("Price reaches the target").chart())
+        self.assertEqual((drawn["buy"], drawn["gain"][0]), (100.9, {"time": wall("10:25"), "value": 103.3}))
+        self.assertEqual(drawn["risk"][0], {"time": wall("10:25"), "value": 99.7})
+        self.assertEqual([(line["title"], line["price"]) for line in drawn["lines"]],
+                         [("Target", 103.3), ("Buy", 100.9), ("Stop", 99.7)])
+        self.assertGreater(drawn["gain"][-1]["time"], wall("10:35"))  # room after the story
+
+    def test_the_page_carries_its_own_library_and_keeps_the_credit(self):
+        page = price_chart(Demo("Price reaches the target").chart())
+        self.assertIn("TradingView Lightweight Charts", page)
+        self.assertIn("attributionLogo: true", page)
+        self.assertNotIn("<script src", page)  # nothing is fetched from the internet
+        for name in ("LICENSE", "NOTICE"):
+            self.assertTrue((LIBRARY.parent / name).is_file(), name)
 
 
 @unittest.skipUnless(importlib.util.find_spec("streamlit"), "streamlit is not installed")
@@ -108,15 +170,15 @@ class Screen(unittest.TestCase):
         from streamlit.testing.v1 import AppTest
 
         app = AppTest.from_file(str(SCREEN), default_timeout=60).run()
-        app.button[0].click().run()  # buy is filled
+        app.button(key="next").click().run()  # buy is filled
         app.button(key="sell_all").click().run()
         self.assertIn("sell everything", app.error[0].value)
-        while not app.button[0].disabled:
-            app.button[0].click().run()
+        while not app.button(key="next").disabled:
+            app.button(key="next").click().run()
         self.assertEqual(app.info[0].value, "Sold. Why: stop everything.")
         self.assertEqual((self.data / "kill_switch.txt").read_text().strip(), "sell everything")
 
-        app.button[1].click().run()  # start again: the switch is still on
+        app.button(key="again").click().run()  # start again: the switch is still on
         self.assertEqual(app.info[0].value, "No order was sent.")
         self.assertFalse([b for b in app.button if "release" in b.label.lower()])
         self.assertFalse(app.exception)
@@ -129,14 +191,17 @@ class Screen(unittest.TestCase):
         self.assertIn("SAMPLE DATA", app.warning[0].value)
         self.assertIn("waiting", app.info[0].value)
 
-        app.button[0].click().run()
+        app.button(key="next").click().run()
         self.assertEqual(app.info[0].value, "Holding 198 shares.")
-        while not app.button[0].disabled:
-            app.button[0].click().run()
+        while not app.button(key="next").disabled:
+            app.button(key="next").click().run()
         self.assertEqual(app.info[0].value, "Sold. Why: target.")
 
-        app.button[1].click().run()  # start again
+        app.button(key="again").click().run()  # start again
         self.assertIn("waiting", app.info[0].value)
+
+        app.button(key="end").click().run()
+        self.assertEqual(app.info[0].value, "Sold. Why: target.")
 
         app.selectbox[0].select("Blocked: price data is old").run()
         self.assertIn("stale", app.error[0].value)

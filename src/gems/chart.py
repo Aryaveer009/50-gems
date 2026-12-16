@@ -1,107 +1,152 @@
-"""Draws the practice screen's price chart. It only shows; it decides nothing."""
+"""Draws the practice screen's price chart. It only shows; it decides nothing.
 
-from datetime import timedelta
+Drawn with TradingView's Lightweight Charts (see vendor/lightweight_charts). The library is
+placed inside the page, so the chart loads nothing from the internet.
+"""
 
-import altair as alt
+import json
+from datetime import timedelta, timezone
+from pathlib import Path
 
 from gems.bars import BAR_LENGTH, INDIA
+from gems.price_feed import bar_start
 
-# Checked to stay readable and tell apart on a light and a dark page.
-ROSE, FELL, TRADE = "#257de0", "#ec4647", "#008a17"
-GREY = "#898781"
+LIBRARY = Path(__file__).resolve().parent / "vendor" / "lightweight_charts" / \
+    "lightweight-charts.standalone.production.js"
+HEIGHT = 480
 
-
-def wall_clock(moment) -> str:
-    """The India clock time, marked UTC so every browser shows it unchanged."""
-    return moment.astimezone(INDIA).replace(tzinfo=None).isoformat() + "Z"
-
-
-def _data(rows: list[dict]):
-    return alt.Data(values=rows)
+# Checked to stay readable and tell apart on the dark chart, also with colour blindness.
+ROSE, FELL, TRADE, ENTRY = "#3d8bfd", "#ef5350", "#b86ef0", "#d1d4dc"
+ROOM = timedelta(minutes=30)  # empty space after the story, for the price labels
 
 
-def price_chart(data: dict):
-    """`data` is what Demo.chart() returns: candles, price dots, trades and levels."""
-    bars = data["bars"]
-    start = bars[0].start - timedelta(minutes=2)
-    last = max([bars[-1].end] + [dot["time"] for dot in data["prices"]] + [data["until"]])
-    end = last + (last - start) * 0.22  # room for the level names
-    x_scale = alt.Scale(type="utc", domain=[wall_clock(start), wall_clock(end)])
-    x_axis = alt.Axis(format="%H:%M", title="India time", grid=False)
-    y_scale = alt.Scale(zero=False, padding=24)
+def clock_seconds(moment) -> int:
+    """The India clock time as if it were UTC, so every browser shows it unchanged."""
+    return int(moment.astimezone(INDIA).replace(tzinfo=timezone.utc).timestamp())
 
-    def x(field):
-        return alt.X(f"{field}:T", scale=x_scale, axis=x_axis)
 
-    def y(field):
-        return alt.Y(f"{field}:Q", scale=y_scale, title="Price (₹)")
+def _candle(start, open_, high, low, close) -> dict:
+    return {"time": clock_seconds(start), "open": float(open_), "high": float(high),
+            "low": float(low), "close": float(close)}
 
-    candles = _data([
-        {
-            "from": wall_clock(bar.start + timedelta(seconds=40)),
-            "to": wall_clock(bar.end - timedelta(seconds=40)),
-            "middle": wall_clock(bar.start + BAR_LENGTH / 2),
-            "clock": bar.start.astimezone(INDIA).strftime("%H:%M"),
-            "open": float(bar.open), "high": float(bar.high),
-            "low": float(bar.low), "close": float(bar.close),
-            "moved": "rose" if bar.close > bar.open else "fell" if bar.close < bar.open else "flat",
-        }
-        for bar in bars
-    ])
-    colour = alt.Color("moved:N", legend=None,
-                       scale=alt.Scale(domain=["rose", "fell", "flat"], range=[ROSE, FELL, GREY]))
-    stroke = alt.Stroke("moved:N", legend=None,
-                        scale=alt.Scale(domain=["rose", "fell", "flat"], range=[ROSE, FELL, GREY]))
-    bar_tip = [alt.Tooltip("clock:N", title="Candle from")] + [
-        alt.Tooltip(f"{name}:Q", title=name.title(), format=".2f")
-        for name in ("open", "high", "low", "close")
+
+def chart_payload(data: dict) -> dict:
+    """`data` is what Demo.chart() returns, turned into what the chart draws."""
+    candles = [_candle(b.start, b.open, b.high, b.low, b.close) for b in data["bars"]]
+
+    # Prices after the idea build up candles of their own, as on a live chart.
+    forming: dict = {}
+    for price in data["prices"]:
+        forming.setdefault(bar_start(price["time"]), []).append(price["price"])
+    candles += [_candle(start, seen[0], max(seen), min(seen), seen[-1])
+                for start, seen in sorted(forming.items())]
+
+    # A line through the latest price of each 5 minutes, from the last finished candle on.
+    path = []
+    if forming:
+        path = [{"time": candles[len(data["bars"]) - 1]["time"], "value": float(data["bars"][-1].close)}]
+        path += [{"time": clock_seconds(start), "value": float(seen[-1])}
+                 for start, seen in sorted(forming.items())]
+
+    since = bar_start(data["since"])
+    last = max([since, bar_start(data["until"])] + list(forming)) + ROOM
+    after_idea = []
+    moment = since
+    while moment <= last:
+        after_idea.append(clock_seconds(moment))
+        moment += BAR_LENGTH
+    have = {candle["time"] for candle in candles}
+
+    levels = {name: float(price) for name, price in data["levels"]}
+    markers = [
+        {"time": clock_seconds(bar_start(fill["time"])), "color": TRADE,
+         "position": "belowBar" if fill["side"] == "Bought" else "aboveBar",
+         "shape": "arrowUp" if fill["side"] == "Bought" else "arrowDown",
+         "text": f"{fill['side']} {fill['shares']}"}
+        for fill in data["fills"]
     ]
-    wicks = alt.Chart(candles).mark_rule().encode(
-        x=x("middle"), y=y("low"), y2="high:Q", color=colour, tooltip=bar_tip)
-    bodies = alt.Chart(candles).mark_rect(strokeWidth=1.5).encode(
-        x=x("from"), x2="to:T", y=y("open"), y2="close:Q",
-        color=colour, stroke=stroke, tooltip=bar_tip)
+    return {
+        "candles": candles + [{"time": t} for t in after_idea if t not in have],
+        "buy": levels["Buy at"],
+        "gain": [{"time": t, "value": levels["Target"]} for t in after_idea],
+        "risk": [{"time": t, "value": levels["Stop"]} for t in after_idea],
+        "lines": [{"price": levels["Target"], "title": "Target", "color": ROSE},
+                  {"price": levels["Buy at"], "title": "Buy", "color": ENTRY},
+                  {"price": levels["Stop"], "title": "Stop", "color": FELL}],
+        "markers": sorted(markers, key=lambda marker: marker["time"]),
+        "path": path,
+    }
 
-    levels = _data([
-        {"at": wall_clock(end), "price": float(price), "name": f"{name} ₹{price:,.2f}"}
-        for name, price in data["levels"]
-    ])
-    lines = alt.Chart(levels).mark_rule(strokeDash=[5, 4], color=GREY).encode(y=y("price"))
-    names = alt.Chart(levels).mark_text(align="right", dy=-7, color=GREY).encode(
-        x=x("at"), y=y("price"), text="name:N")
-    layers = [wicks, bodies, lines, names]
 
-    if data["prices"]:
-        dots = _data([
-            {"time": wall_clock(d["time"]), "price": float(d["price"]),
-             "clock": d["time"].astimezone(INDIA).strftime("%H:%M:%S")}
-            for d in data["prices"]
-        ])
-        layers.append(alt.Chart(dots).mark_point(filled=True, size=55, color=GREY, opacity=1).encode(
-            x=x("time"), y=y("price"),
-            tooltip=[alt.Tooltip("clock:N", title="Made-up price at"),
-                     alt.Tooltip("price:Q", title="Price", format=".2f")]))
+PAGE = """<!doctype html><meta charset="utf-8">
+<style>
+  html, body {margin:0; background:#0e111a; font-family:system-ui, sans-serif;}
+  #box {position:relative; height:%(height)dpx; background:#131722; border:1px solid #232838;
+        border-radius:10px; overflow:hidden;}
+  #chart {position:absolute; inset:0;}
+  #legend {position:absolute; top:9px; left:12px; z-index:3; font-size:12px; color:#d1d4dc;
+           pointer-events:none; font-variant-numeric:tabular-nums;}
+</style>
+<div id="box"><div id="legend"></div><div id="chart"></div></div>
+<script>%(library)s</script>
+<script>
+const P = %(payload)s;
+const L = LightweightCharts;
+const chart = L.createChart(document.getElementById("chart"), {
+  autoSize: true,
+  layout: {background: {type: "solid", color: "#131722"}, textColor: "#868b98", attributionLogo: true},
+  grid: {vertLines: {color: "#1f2433"}, horzLines: {color: "#1f2433"}},
+  crosshair: {mode: 0},
+  rightPriceScale: {borderColor: "#232838", scaleMargins: {top: 0.12, bottom: 0.08}},
+  timeScale: {borderColor: "#232838", timeVisible: true, secondsVisible: false},
+});
+const clear = "rgba(0,0,0,0)";
+const quiet = {baseValue: {type: "price", price: P.buy}, lineWidth: 1, priceLineVisible: false,
+               lastValueVisible: false, crosshairMarkerVisible: false};
+chart.addSeries(L.BaselineSeries, Object.assign({}, quiet, {
+  topFillColor1: "rgba(61,139,253,0.22)", topFillColor2: "rgba(61,139,253,0.10)",
+  bottomFillColor1: clear, bottomFillColor2: clear, topLineColor: clear, bottomLineColor: clear,
+})).setData(P.gain);
+chart.addSeries(L.BaselineSeries, Object.assign({}, quiet, {
+  topFillColor1: clear, topFillColor2: clear,
+  bottomFillColor1: "rgba(239,83,80,0.10)", bottomFillColor2: "rgba(239,83,80,0.22)",
+  topLineColor: clear, bottomLineColor: clear,
+})).setData(P.risk);
+const candles = chart.addSeries(L.CandlestickSeries, {
+  upColor: "%(rose)s", downColor: "%(fell)s", wickUpColor: "%(rose)s", wickDownColor: "%(fell)s",
+  borderVisible: false,
+});
+candles.setData(P.candles);
+chart.addSeries(L.LineSeries, {color: "#d1d4dc", lineWidth: 2, pointMarkersVisible: true,
+  pointMarkersRadius: 3, priceLineVisible: false, lastValueVisible: false,
+  crosshairMarkerVisible: false}).setData(P.path);
+P.lines.forEach(line => candles.createPriceLine(
+  {price: line.price, title: line.title, color: line.color, lineWidth: 1, lineStyle: 2,
+   axisLabelVisible: true}));
+L.createSeriesMarkers(candles, P.markers);
+// Fit everything in now, and again whenever the chart changes size.
+new ResizeObserver(() => chart.timeScale().fitContent()).observe(document.getElementById("box"));
 
-    # The buy's name goes beside it, clear of the candle that broke out.
-    for side, shape, label in (
-        ("Bought", "triangle-up", {"align": "left", "dx": 10, "dy": 14}),
-        ("Sold", "triangle-down", {"dy": -16}),
-    ):
-        rows = [
-            {"time": wall_clock(f["time"]), "price": float(f["price"]), "shares": f["shares"],
-             "name": f"{side} {f['shares']}",
-             "clock": f["time"].astimezone(INDIA).strftime("%H:%M:%S")}
-            for f in data["fills"] if f["side"] == side
-        ]
-        if not rows:
-            continue
-        marks = alt.Chart(_data(rows))
-        layers.append(marks.mark_point(shape=shape, filled=True, size=220, color=TRADE, opacity=1).encode(
-            x=x("time"), y=y("price"),
-            tooltip=[alt.Tooltip("name:N", title="Bot"),
-                     alt.Tooltip("price:Q", title="Price", format=".2f"),
-                     alt.Tooltip("clock:N", title="At")]))
-        layers.append(marks.mark_text(color=TRADE, fontWeight="bold", **label).encode(
-            x=x("time"), y=y("price"), text="name:N"))
+// The numbers of the candle under the pointer, or of the newest one.
+const newest = P.candles.filter(c => c.open !== undefined).slice(-1)[0];
+const show = c => document.getElementById("legend").textContent =
+  "SAMPLE  5 min    O " + c.open.toFixed(2) + "   H " + c.high.toFixed(2) +
+  "   L " + c.low.toFixed(2) + "   C " + c.close.toFixed(2);
+show(newest);
+chart.subscribeCrosshairMove(move => {
+  const under = move.seriesData.get(candles);
+  show(under && under.open !== undefined ? under : newest);
+});
+</script>
+"""
 
-    return alt.layer(*layers).properties(height=360)
+
+def price_chart(data: dict) -> str:
+    """A whole web page holding the chart, to be shown inside the screen."""
+    return PAGE % {
+        "height": HEIGHT - 2,
+        "library": LIBRARY.read_text(encoding="utf-8"),
+        "payload": json.dumps(chart_payload(data)).replace("<", "\\u003c"),
+        "rose": ROSE,
+        "fell": FELL,
+    }

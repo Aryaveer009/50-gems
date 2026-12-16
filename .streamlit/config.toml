@@ -9,3 +9,12 @@ gatherUsageStats = false
 [client]
 # Hides the "Deploy" button, which would publish the screen online.
 toolbarMode = "minimal"
+
+[theme]
+# The dark look of the practice screen.
+base = "dark"
+primaryColor = "#2962ff"
+backgroundColor = "#0e111a"
+secondaryBackgroundColor = "#1a1f2b"
+textColor = "#d1d4dc"
+baseRadius = "0.5rem"
