@@ -306,3 +306,12 @@ To check before the run:
 - Exact repeats of the same trade are skipped. Two different trades with the same time, price and
   size would count once.
 - Market holidays are not checked yet. On a holiday it keeps reconnecting and saves nothing.
+
+## 16 December 2026, checker for the first live test
+- Done: `src/gems/bar_check.py` compares today's collected bars with Upstox's own 5-minute candles
+  (open, high, low, close) and names what is missing, extra or different. It reads today only, so it
+  never touches the history the test is judged on, and saves nothing. Made-up data only; it has not
+  asked Upstox anything yet.
+- Run, after collecting: `.venv/bin/python src/gems/bar_check.py "NAME=NSE_EQ|CODE" ...`
+- Expect some small high or low differences, because the live "last price" stream may skip trades.
+  How much is acceptable is for both of us to agree once we have seen real numbers.
