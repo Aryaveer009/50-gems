@@ -315,3 +315,15 @@ To check before the run:
 - Run, after collecting: `.venv/bin/python src/gems/bar_check.py "NAME=NSE_EQ|CODE" ...`
 - Expect some small high or low differences, because the live "last price" stream may skip trades.
   How much is acceptable is for both of us to agree once we have seen real numbers.
+
+## 16 December 2026, one command for a collection day
+- Done: `src/gems/collect_day.py` waits until 09:10 India time, collects the shares listed in
+  `data/watch.txt`, stops at 15:10, runs the bar checker and the clean-day count, and keeps a log in
+  `data/`. On a Mac it asks the computer not to go to sleep while it runs. No order code. Made-up data
+  only.
+- Run: `.venv/bin/python src/gems/collect_day.py`, any time before 09:10 on a weekday.
+
+### Limits of this work
+- You still have to start it each morning. Nothing is scheduled.
+- A Mac with the lid closed may still sleep. Keep it open and on power.
+- Market holidays are not known: on a holiday it connects, saves nothing and ends at 15:10.
