@@ -396,3 +396,13 @@ The made-up full day gave the same results as before.
   added up from saved 5-minute bars; one with a bar missing is left as a gap, and an average is drawn
   only where every candle it needs was saved. 353 tests pass on a Mac. Made-up prices only.
 - Next: see it with real prices before adding more to the screen.
+
+## 16 December 2026, start collection by itself (built, not switched on)
+- Done: `src/gems/schedule.py` with `on`, `status` and `off` puts a weekday 09:00 India time start of
+  `collect_day.py` into the Mac's own scheduler, and removes it again. 363 tests pass on a Mac. It has
+  not been switched on.
+- Turn it on only after the key is saved and `check_setup.py` says ready.
+
+### Limits of this work
+- Mac only. The Mac must be logged in with the lid open; if it was asleep it starts late.
+- It runs whatever is in the project folder at that moment.
