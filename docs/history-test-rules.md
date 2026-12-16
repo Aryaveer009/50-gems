@@ -41,6 +41,13 @@ Does 50 GEMS, exactly as coded, make money after costs on Indian shares it has n
 ## 5. Costs
 
 - All broker charges and taxes, checked against the broker's own charges page and written here before the run.
+  Read on upstox.com/brokerage-charges on 16 December 2026 by both of us. Check the page again on the day of the run.
+  NSE equity bought and sold the same day: brokerage 20 rupees or 0.1% of the order, whichever is lower; STT 0.025% on
+  the sell; stamp duty 0.003% on the buy; NSE charge 0.00307%, SEBI fee 0.0001% and IPFT 0.0001% each way (the page
+  gives a second, far smaller IPFT figure, so the bigger one is used); GST 18% on brokerage and on those exchange
+  fees; no demat charge. In the code these are `upstox_intraday_costs` in `src/gems/history_test.py`.
+- Today's rates are used for every year of the history. Older years had slightly different exchange charges, far
+  smaller than the slippage. Say this in the report.
 - Slippage: 0.05% on each buy and sell. Also show the result at 0.10%.
 
 ## 6. Pass or fail
@@ -59,7 +66,8 @@ Results for single strategies, agents or shares are shown for information only. 
 ## 7. Judged once
 
 - Check the data for gaps and wrong prices **before** looking at any result.
-- If a share is missing any 5-minute price bar between 09:15 and 15:05, leave that share out for
+- If a share is missing any 5-minute price bar between 09:15 and 15:05 (the bars that start from 09:15 up to the one
+  that starts at 15:00, 70 a day), leave that share out for
   the whole day, and report how many were left out.
 - Run once. A rerun is allowed only for a real bug, and the bug and both results are written down.
 - **If it fails:** stop. No new versions on these dates. Real money stays off.
