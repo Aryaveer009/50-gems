@@ -315,3 +315,60 @@ To check before the run:
 - Run, after collecting: `.venv/bin/python src/gems/bar_check.py "NAME=NSE_EQ|CODE" ...`
 - Expect some small high or low differences, because the live "last price" stream may skip trades.
   How much is acceptable is for both of us to agree once we have seen real numbers.
+
+## 16 December 2026, one command for a collection day
+- Done: `src/gems/collect_day.py` waits until 09:10 India time, collects the shares listed in
+  `data/watch.txt`, stops at 15:10, runs the bar checker and the clean-day count, and keeps a log in
+  `data/`. On a Mac it asks the computer not to go to sleep while it runs. No order code. Made-up data
+  only.
+- Run: `.venv/bin/python src/gems/collect_day.py`, any time before 09:10 on a weekday.
+
+### Limits of this work
+- You still have to start it each morning. Nothing is scheduled.
+- A Mac with the lid closed may still sleep. Keep it open and on power.
+- Market holidays are not known: on a holiday it connects, saves nothing and ends at 15:10.
+
+## 16 December 2026, setup check before a collection day
+- Done: `src/gems/check_setup.py` checks the share list and the key, says whether the next day is a
+  market holiday (Upstox's list), opens the live stream and listens for up to 15 seconds. It works
+  with the market closed, saves nothing and cannot trade. Made-up data only.
+- Run: `.venv/bin/python src/gems/check_setup.py`
+- The holiday list is only shown here. The collector and the risk checks still do not use it.
+
+## 16 December 2026, trouble alerts and holidays for the collection day
+- Done: `collect_day.py` skips NSE market holidays (from Upstox's list; if the list cannot be read it
+  carries on). On a Mac it shows a notification if it cannot start, if no bar is saved for 12 minutes
+  while the market is open, and when the day ends (saying whether the bars matched Upstox's).
+  The holiday reading moved to `upstox_holidays.py`, shared with `check_setup.py`.
+- Made-up data only. A test notification was sent on this Mac.
+
+### Limits of this work
+- The 12 minutes is for all shares together: one share going quiet alone is not noticed.
+- No notification on Windows. The risk checks still do not use the holiday list.
+
+## 16 December 2026, late prices at the end of a bar (found by a dress rehearsal)
+- Found: playing a made-up whole day, the collector lost the last prices of bars when messages were
+  late or the Mac's clock ran fast, because it closed a bar 2 seconds after it ended. With the clock
+  5 s fast only 40 to 45 of 70 bars had the right prices.
+- Done: it now waits 15 seconds (nothing trades on these bars). In the rehearsal all 70 bars were
+  right with messages 4 s late and the clock up to 12 s fast. 318 tests pass on a Mac.
+- Not fixed: a dropped connection loses one bar, so that day is not clean. Filling the gap from
+  Upstox's candles would change what "clean" means, so both of us would need to agree. "Clean" only
+  means no bar is missing, not that its prices are right.
+- `live.py` (practice trading on live prices) closes bars with no wait at all. Look at this before
+  it is ever connected to the real feed.
+
+## 16 December 2026, a bug hunt through the collection code
+Seven problems were reproduced with made-up data and fixed, each with a test that failed first.
+- The collector died silently (no notification, nothing in the log) on a failed bar save, a price
+  that rounds to 0.00, an absurd timestamp or a text message. Now a bad message or price is skipped,
+  a failed save loses only that bar, and anything else that stops it is written to the log and
+  notified (kind and place only, never the error's words).
+- A price dated far ahead would have made every real price of that share look late. It is skipped.
+- A reply cut off half way (`http.client.IncompleteRead`) is now an ordinary failure everywhere the
+  download functions are used. Half A's `http_fetch` itself is unchanged: it could catch it too.
+- `collect_day.py` started after a day is over (nothing saved) or at a weekend now waits for the next
+  market day, instead of exiting.
+- `check_setup.py` shows a market status it does not know as a warning, not a failure.
+332 tests pass on a Mac. 18 fixes were broken one at a time in a copy and a test failed each time.
+The made-up full day gave the same results as before.

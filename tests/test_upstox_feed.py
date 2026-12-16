@@ -1,8 +1,10 @@
 """The live price connection. Every message, key and price here is made up; nothing goes online."""
 
 import contextlib
+import http.client
 import io
 import json
+import sqlite3
 import tempfile
 import unittest
 from datetime import date, timedelta
@@ -115,6 +117,20 @@ class Messages(unittest.TestCase):
         self.assertEqual(upstox_feed.ticks_from(no_time, NAMES, {}), [])
         self.assertEqual(upstox_feed.ticks_from(proto.FeedResponse(type=proto.market_info), NAMES, {}), [])
 
+    def test_one_unusable_price_is_skipped_and_the_rest_are_kept(self):
+        when = at("2027-01-04T09:20:01+05:30")
+        names = {**NAMES, "NSE_EQ|MADEUP000002": "OTHER"}
+        for price, stamp in ((0.001, millis(when)), (100.0, 10**18)):
+            with self.subTest(price=price, stamp=stamp):
+                response = proto.FeedResponse()
+                bad = response.feeds[KEY].ltpc
+                bad.ltp, bad.ltt = price, stamp
+                good = response.feeds["NSE_EQ|MADEUP000002"].ltpc
+                good.ltp, good.ltt = 50.0, millis(when)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    ticks = upstox_feed.ticks_from(response, names, {})
+                self.assertEqual([t.symbol for t in ticks], ["OTHER"])
+
     def test_a_repeated_trade_is_counted_once(self):
         when, seen = at("2027-01-04T09:20:01+05:30"), {}
         first = upstox_feed.decode(message((when, 100.0, 5)))
@@ -147,6 +163,13 @@ class Address(unittest.TestCase):
                 with self.assertRaises(PriceError) as caught:
                     upstox_feed.authorized_url(self.reply(uri))
                 self.assertNotIn("ONE-TIME", str(caught.exception))
+
+    def test_a_reply_cut_off_half_way_is_an_ordinary_failure(self):
+        def cut_off(url):
+            raise http.client.IncompleteRead(b"half")
+
+        with self.assertRaises(PriceError):
+            upstox_feed.authorized_url(cut_off)
 
     def test_a_reply_that_is_not_success_is_refused(self):
         with self.assertRaises(PriceError):
@@ -194,14 +217,21 @@ class Collecting(unittest.TestCase):
 
     def test_prices_become_a_saved_five_minute_bar(self):
         self.run_feed([[self.step("09:15:00", 100.0, 1), self.step("09:16:00", 102.0, 2),
-                        self.step("09:19:59", 101.0, 3), self.step("09:20:05")]])
+                        self.step("09:19:59", 101.0, 3), self.step("09:20:16")]])
         self.assertEqual(self.bars(), [("09:15", Decimal("100.00"), Decimal("102.00"),
                                         Decimal("100.00"), Decimal("101.00"), 6)])
+
+    def test_the_last_price_of_a_bar_is_kept_when_it_arrives_late(self):
+        # Sent at 09:19:59, arriving 10 s after the bar ended (slow network, or a fast clock here).
+        late = message((at("2027-01-04T09:19:59+05:30"), 101.0, 1))
+        self.run_feed([[self.step("09:15:00", 100.0), self.step("09:19:30", 100.5), self.step("09:20:08"),
+                        (at("2027-01-04T09:20:10+05:30"), late), self.step("09:20:16")]])
+        self.assertEqual([(b[0], b[4]) for b in self.bars()], [("09:15", Decimal("101.00"))])
 
     def test_a_bar_with_a_break_in_it_is_thrown_away(self):
         clock, sockets, _ = self.run_feed([
             [self.step("09:15:00", 100.0), (at("2027-01-04T09:17:00+05:30"), OSError("gone"))],
-            [self.step("09:18:00", 101.0), self.step("09:20:00", 102.0), self.step("09:25:05")],
+            [self.step("09:18:00", 101.0), self.step("09:20:00", 102.0), self.step("09:25:16")],
         ])
         self.assertEqual([b[0] for b in self.bars()], ["09:20"])  # 09:15 had a hole in it
         self.assertEqual(len(sockets), 2)  # it connected again
@@ -243,6 +273,40 @@ class Collecting(unittest.TestCase):
         _, _, output = self.run_feed([[(at("2027-01-04T10:00:00+05:30"), error)]],
                                      start="2027-01-04T09:59:59+05:30")
         self.assertIn("lost the connection: OSError", output)  # run_feed checks the code is absent
+
+    def test_a_text_message_is_ignored_not_a_crash(self):
+        _, sockets, output = self.run_feed([[
+            (at("2027-01-04T10:00:00+05:30"), "something went wrong: SECRETCODE"),
+            self.step("10:00:05", 100.0), self.step("10:05:20")]], start="2027-01-04T09:59:59+05:30")
+        self.assertIn("text message", output)
+
+    def test_a_bar_that_cannot_be_saved_does_not_stop_collecting(self):
+        real, failures = self.store.save, [sqlite3.OperationalError("database or disk is full")]
+
+        def save(bar):
+            if failures:
+                raise failures.pop()
+            real(bar)
+
+        self.store.save = save
+        _, sockets, output = self.run_feed([[
+            self.step("09:15:00", 100.0), self.step("09:15:59", 100.0), self.step("09:16:58", 100.0),
+            self.step("09:17:57", 100.0), self.step("09:18:56", 100.0), self.step("09:19:55", 100.0),
+            self.step("09:20:30", 101.0), self.step("09:21:29", 101.0), self.step("09:22:28", 101.0),
+            self.step("09:23:27", 101.0), self.step("09:24:26", 101.0), self.step("09:24:59", 101.0),
+            self.step("09:25:20")]])
+        self.assertIn("could not save", output)
+        self.assertEqual([b[0] for b in self.bars()], ["09:20"])  # the one after the failure
+        self.assertEqual(len(sockets), 1)
+
+    def test_a_price_dated_far_ahead_does_not_block_the_share(self):
+        ahead = message((at("2027-01-04T11:30:00+05:30"), 500.0, 1))
+        _, _, output = self.run_feed([[
+            (at("2027-01-04T09:15:00+05:30"), ahead), self.step("09:15:05", 100.0),
+            self.step("09:16:00", 100.0), self.step("09:16:59", 100.0), self.step("09:17:58", 100.0),
+            self.step("09:18:57", 100.0), self.step("09:19:56", 100.0), self.step("09:20:30")]])
+        self.assertEqual([(b[0], b[2]) for b in self.bars()], [("09:15", Decimal("100.00"))])
+        self.assertIn("clock", output)
 
     def test_a_broken_message_means_connect_again_not_a_crash(self):
         _, sockets, _ = self.run_feed([

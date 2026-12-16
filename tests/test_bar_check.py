@@ -1,6 +1,7 @@
 """Checking our collected bars against Upstox's. Every price and key is made up; nothing goes online."""
 
 import contextlib
+import http.client
 import io
 import json
 import tempfile
@@ -138,6 +139,19 @@ class Command(unittest.TestCase):
         def fetch(url):
             if "MADEUP000001" in url:
                 raise bar_check.PriceError("Upstox answered HTTP 500")
+            return reply(bar("09:15", symbol="OTHER"))
+
+        code, text = self.run_command(fetch, (ARGUMENT, "OTHER=NSE_EQ|MADEUP000002"))
+        self.assertEqual(code, 1)
+        self.assertIn("SAMPLE: could not check", text)
+        self.assertIn("OTHER: 1 of 1 bars match", text)
+
+    def test_a_reply_cut_off_half_way_is_reported_and_the_others_still_checked(self):
+        self.save(bar("09:15", symbol="OTHER"))
+
+        def fetch(url):
+            if "MADEUP000001" in url:
+                raise http.client.IncompleteRead(b"half")
             return reply(bar("09:15", symbol="OTHER"))
 
         code, text = self.run_command(fetch, (ARGUMENT, "OTHER=NSE_EQ|MADEUP000002"))

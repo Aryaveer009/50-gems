@@ -10,8 +10,10 @@ Upstox allows private use of its prices only, so never share the saved file.
 Stop it with Ctrl+C. It saves to data/prices.db, which collection_report.py reads.
 """
 
+import http.client
 import json
 import math
+import sqlite3
 import sys
 import time
 import uuid
@@ -33,15 +35,19 @@ from gems.bars import INDIA, Bar
 from gems.kill_switch import data_folder
 from gems.price_feed import PriceFeed, Tick
 from gems.risk_limits import RiskLimits, load_limits
-from gems.upstox_prices import AuthError, PriceError, http_fetch, load_token
+from gems.upstox_connect import named_fetch
+from gems.upstox_prices import AuthError, PriceError, load_token
 from gems.upstox_proto import MarketDataFeed_pb2 as proto
 
 AUTHORIZE_BASE = "https://api.upstox.com/v3/feed"
 AUTHORIZE_URL = AUTHORIZE_BASE + "/market-data-feed/authorize"
 MARKET_CLOSES = clock_time(15, 30)  # India time
 SILENCE_LIMIT = timedelta(seconds=60)  # in market hours, this long with no message means trouble
-LATE_GRACE = timedelta(seconds=2)  # wait this long for the last price of a bar to arrive
+# Wait this long after a bar ends before closing it by this computer's clock, so its last prices
+# are not lost to a slow network or a fast clock. Nothing trades on these bars, so waiting is free.
+LATE_GRACE = timedelta(seconds=15)
 LONGEST_WAIT = 60  # seconds between tries to connect again
+AHEAD_LIMIT = timedelta(seconds=60)  # a price dated further ahead than this is wrong, or our clock is
 
 
 def authorized_url(fetch: Callable[[str], str]) -> str:
@@ -51,6 +57,8 @@ def authorized_url(fetch: Callable[[str], str]) -> str:
         uri = reply["data"]["authorized_redirect_uri"] if reply["status"] == "success" else None
         parts = urlsplit(uri)
         safe = parts.scheme == "wss" and (parts.hostname or "").endswith(".upstox.com")
+    except http.client.HTTPException:
+        raise PriceError("the reply from Upstox was cut off") from None
     except (ValueError, KeyError, TypeError, AttributeError):
         safe = False
     if not safe:
@@ -96,8 +104,11 @@ def ticks_from(response, names: dict[str, str], seen: dict) -> list[Tick]:
         if seen.get(symbol) == trade:
             continue
         seen[symbol] = trade
-        ticks.append(Tick(symbol, Decimal(f"{last.ltp:.2f}"),
-                          datetime.fromtimestamp(last.ltt / 1000, INDIA), max(last.ltq, 0)))
+        try:  # one unusable price is skipped, it must not stop the day
+            ticks.append(Tick(symbol, Decimal(f"{last.ltp:.2f}"),
+                              datetime.fromtimestamp(last.ltt / 1000, INDIA), max(last.ltq, 0)))
+        except (ValueError, OverflowError, OSError):
+            print(f"skipped an unusable price for {symbol}")
     return ticks
 
 
@@ -108,6 +119,7 @@ class Collector:
         self.store = store
         self.limits = limits
         self.feed = PriceFeed(limits.oldest_price_seconds)
+        self.warned_ahead: set[str] = set()
 
     def on_connected(self, now: datetime) -> None:
         self.feed.connected(now)
@@ -116,6 +128,11 @@ class Collector:
         self.feed.disconnected()  # a bar with a break in it is thrown away
 
     def on_tick(self, tick: Tick, now: datetime) -> None:
+        if tick.time - now > AHEAD_LIMIT:  # keeping it would make every real price look late
+            if tick.symbol not in self.warned_ahead:
+                self.warned_ahead.add(tick.symbol)
+                print(f"skipped a price for {tick.symbol} dated ahead: check this computer's clock")
+            return
         self._keep(self.feed.add(tick))
 
     def on_time(self, now: datetime) -> None:
@@ -125,8 +142,13 @@ class Collector:
         for bar in bars:
             if bar.start.astimezone(INDIA).time() < self.limits.market_opens_at:
                 continue  # before the market opens: not a normal trading bar
-            self.store.save(bar)
-            print(f"saved {bar.symbol} {bar.start.astimezone(INDIA):%H:%M} close {bar.close}")
+            when = f"{bar.start.astimezone(INDIA):%H:%M}"
+            try:
+                self.store.save(bar)
+            except (sqlite3.Error, OSError) as error:  # a full disk or a locked file
+                print(f"could not save {bar.symbol} {when}: {type(error).__name__}")
+                continue  # that bar is lost; keep collecting the next ones
+            print(f"saved {bar.symbol} {when} close {bar.close}")
 
 
 def _quiet_too_long(now: datetime, heard: datetime, limits: RiskLimits) -> bool:
@@ -159,7 +181,9 @@ def run_feed(open_url: Callable[[], str], connect: Callable, sink: Collector,
                     except TimeoutError:
                         raw = None
                     now = clock()
-                    if raw is not None:
+                    if isinstance(raw, str):  # not the usual format; never print what it says
+                        print("Upstox sent a text message; ignored")
+                    elif raw is not None:
                         heard, wait = now, 1
                         for tick in ticks_from(decode(raw), names, seen):
                             sink.on_tick(tick, now)
@@ -201,7 +225,7 @@ def main(arguments: list[str]) -> int:
         print(f'{error}\nUse: upstox_feed.py "NAME=NSE_EQ|CODE" ...  (keep the quotes)')
         return 2
     try:
-        fetch = http_fetch(load_token(), base_url=AUTHORIZE_BASE)
+        fetch = named_fetch(load_token(), base_url=AUTHORIZE_BASE)
         print(f"Collecting {len(names)} shares. Read-only. Stop with Ctrl+C.")
         run_feed(lambda: authorized_url(fetch), websocket_connect,
                  Collector(BarStore(data_folder() / "prices.db"), load_limits()), names,

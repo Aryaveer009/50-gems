@@ -9,6 +9,7 @@ Volume is not compared: the live stream we use does not carry all of it.
 Use the same shares as for upstox_feed.py. It saves nothing.
 """
 
+import http.client
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -22,9 +23,10 @@ from gems.bar_store import BarStore
 from gems.bars import INDIA, Bar
 from gems.kill_switch import data_folder
 from gems.risk_limits import RiskLimits, load_limits
+from gems.upstox_connect import named_fetch
 from gems.upstox_feed import parse_shares
 from gems.upstox_prices import (
-    BASE_URL, AuthError, PriceError, RateLimiter, http_fetch, load_token, parse_candles,
+    BASE_URL, AuthError, PriceError, RateLimiter, load_token, parse_candles,
 )
 
 
@@ -88,7 +90,7 @@ def _report(symbol: str, result: Result) -> None:
 
 
 def main(arguments: list[str], path: Path | None = None,
-         connect: Callable[[], Callable[[str], str]] = lambda: http_fetch(load_token()),
+         connect: Callable[[], Callable[[str], str]] = lambda: named_fetch(load_token()),
          clock: Callable[[], datetime] = lambda: datetime.now(INDIA)) -> int:
     try:
         names = parse_shares(arguments)
@@ -108,8 +110,9 @@ def main(arguments: list[str], path: Path | None = None,
                 theirs, dropped = parse_candles(symbol, fetch(intraday_url(key)))
             except AuthError:
                 raise
-            except PriceError as error:
-                print(f"{symbol}: could not check: {error}")
+            except (PriceError, http.client.HTTPException) as error:
+                reason = error if isinstance(error, PriceError) else "the reply was cut off"
+                print(f"{symbol}: could not check: {reason}")
                 clean = False
                 continue
             now = clock()
