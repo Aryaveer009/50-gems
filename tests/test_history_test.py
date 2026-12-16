@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from gems.bars import BAR_LENGTH, INDIA, Bar
-from gems.history_test import Costs, Result, random_buying, run, verdict
+from gems.history_test import Costs, Result, random_buying, run, upstox_intraday_costs, verdict
 from gems.risk_limits import load_limits
 
 LIMITS = load_limits()
@@ -130,6 +130,32 @@ class Verdict(unittest.TestCase):
         checks = verdict(mixed, -1.0)["checks"]
         self.assertTrue(checks["average above 0 R"])
         self.assertFalse(checks["low end of 95% range above 0 R"])
+
+
+class UpstoxCosts(unittest.TestCase):
+    """Worked examples from the charges page of 16 December 2026, with made-up trades."""
+
+    def round_trip(self, value, slippage="0"):
+        costs = upstox_intraday_costs(Decimal(slippage))
+        return costs.of(Decimal(value), "buy") + costs.of(Decimal(value), "sell")
+
+    def test_a_16600_rupee_trade_costs_about_45_rupees(self):
+        # brokerage 16.60 + 18% GST = 19.588 each way; other charges (0.0069 + 0.0289)% of 16,600 = 5.9428
+        self.assertEqual(self.round_trip(16600), Decimal("45.1188"))
+
+    def test_slippage_is_added_on_each_side(self):
+        self.assertEqual(self.round_trip(16600, "0.05"), Decimal("45.1188") + Decimal("16.6"))
+        self.assertEqual(self.round_trip(16600, "0.10"), Decimal("45.1188") + Decimal("33.2"))
+
+    def test_brokerage_stops_at_20_rupees_on_a_big_order(self):
+        # 1,00,000 rupees: 0.1% would be 100, so 20 + 18% GST = 23.60 each way
+        self.assertEqual(self.round_trip(100000), Decimal("47.20") + Decimal("0.0358") * 1000)
+
+    def test_only_the_sell_pays_stt_and_only_the_buy_pays_stamp_duty(self):
+        costs = upstox_intraday_costs(Decimal(0))
+        buy, sell = costs.of(Decimal(100000), "buy"), costs.of(Decimal(100000), "sell")
+        self.assertEqual(sell - buy, Decimal(100000) * (Decimal("0.0289") - Decimal("0.0069")) / 100)
+        self.assertGreater(sell, buy)
 
 
 if __name__ == "__main__":

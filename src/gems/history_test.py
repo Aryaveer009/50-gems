@@ -39,6 +39,25 @@ class Costs:
         return brokerage + value * (other + self.slippage_pct) / 100
 
 
+def upstox_intraday_costs(slippage_pct: Decimal) -> Costs:
+    """Upstox's charges for NSE equity bought and sold the same day.
+
+    Read on https://upstox.com/brokerage-charges/ on 16 December 2026 (Half B, checked again by Half A).
+    These are today's rates, used for every year of the history. Check the page again on the day of the run.
+    Brokerage is 20 rupees or 0.1% of the order, whichever is lower. Percent of the order value:
+
+      buy:  stamp duty 0.003 + NSE 0.00307 + SEBI 0.0001 + IPFT 0.0001 = 0.00627, plus 18% GST on all but
+            the stamp duty (0.0005886), is 0.0068586, written as 0.0069.
+      sell: STT 0.025 + the same fees 0.00327 + the same GST 0.0005886 is 0.0288586, written as 0.0289.
+
+    The page gives two figures for IPFT, 0.0001% and a thousand times less. The bigger one is used.
+    Intraday has no demat charge. Both rates are rounded up by less than 0.0001%, so costs are very
+    slightly overstated, far below the slippage.
+    """
+    return Costs(brokerage_pct=Decimal("0.1"), brokerage_max=Decimal(20), gst_on_brokerage_pct=Decimal(18),
+                 buy_pct=Decimal("0.0069"), sell_pct=Decimal("0.0289"), slippage_pct=Decimal(slippage_pct))
+
+
 @dataclass(frozen=True)
 class Result:
     day: date
