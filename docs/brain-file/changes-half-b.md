@@ -3,6 +3,7 @@
 Only Half B writes here. Newest first.
 
 ## 16 December 2026
+- Nine fixes: only one collection runs at a time and a bad share list shows a notification (pull request 24); the screen keeps the chosen story and day, counts clean days by `data/watch.txt` and draws unchanged candles grey (28); `schedule.py` on and off no longer lose the start or stop a running collection without saying, and take `force` (29). The scheduler changes are not tried on a real Mac job.
 - A guide for the first collection day, in `shared/First collection day.md`. Half A: you need your own key and `data/watch.txt`.
 - An on/off switch to start collection by itself each weekday morning on a Mac (pull request 29, merge after 28). Switched on nowhere yet.
 - Watchlist, 15 minute and 1 hour candles and moving averages on the Market page (pull request 28).
