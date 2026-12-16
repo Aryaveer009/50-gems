@@ -12,9 +12,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import streamlit as st
 
-from gems.chart import FELL, HEIGHT, ROSE, price_chart
+from gems.chart import FELL, HEIGHT, ROSE, market_chart, price_chart
+from gems.collection_report import CLEAN_DAYS_NEEDED
 from gems.demo import STORIES, Demo
-from gems.kill_switch import default_switch
+from gems.kill_switch import data_folder, default_switch
+from gems.market_view import collected
+from gems.risk_limits import load_limits
 
 STYLE = f"""
 <style>
@@ -69,102 +72,149 @@ st.set_page_config(page_title="50 GEMS practice", page_icon="💎", layout="wide
 st.markdown(STYLE, unsafe_allow_html=True)
 st.markdown('<div class="top"><div class="brand">50 <span>GEMS</span></div>'
             '<div class="tag">PRACTICE ONLY</div></div>', unsafe_allow_html=True)
-st.warning("SAMPLE DATA. Made-up share and prices. Practice only: no real orders, no broker charges.")
+def practice_page() -> None:
+    st.warning("SAMPLE DATA. Made-up share and prices. Practice only: no real orders, no broker charges.")
 
-pick, one, rest, again = st.columns([5, 1.4, 1.4, 1.4], vertical_alignment="bottom")
-story = pick.selectbox("Made-up price story", list(STORIES))
-if st.session_state.get("story") != story:
-    st.session_state.story = story
-    st.session_state.demo = Demo(story, default_switch())
-demo = st.session_state.demo
-one.button("Next price", key="next", on_click=demo.step, disabled=demo.done, type="primary",
-           width="stretch")
-rest.button("Play to the end", key="end", on_click=demo.run_to_end, disabled=demo.done,
-            width="stretch")
-again.button("Start again", key="again", on_click=lambda: st.session_state.pop("story"),
-             width="stretch")
+    pick, one, rest, again = st.columns([5, 1.4, 1.4, 1.4], vertical_alignment="bottom")
+    story = pick.selectbox("Made-up price story", list(STORIES))
+    if st.session_state.get("story") != story:
+        st.session_state.story = story
+        st.session_state.demo = Demo(story, default_switch())
+    demo = st.session_state.demo
+    one.button("Next price", key="next", on_click=demo.step, disabled=demo.done, type="primary",
+               width="stretch")
+    rest.button("Play to the end", key="end", on_click=demo.run_to_end, disabled=demo.done,
+                width="stretch")
+    again.button("Start again", key="again", on_click=lambda: st.session_state.pop("story"),
+                 width="stretch")
 
-view = demo.view()
-data = demo.chart()
-ticker = view["ticker"]
-change, colour = signed(ticker["change"])
-st.markdown(
-    '<div class="ticker"><span class="name">SAMPLE · 5 min</span>'
-    f'<span class="last">{ticker["last"]:,.2f}</span>'
-    f'<span class="{colour}">{change} ({ticker["change_pct"]:+.2f}%)</span>'
-    f'<span class="item">Open<b>{ticker["open"]:,.2f}</b></span>'
-    f'<span class="item">High<b>{ticker["high"]:,.2f}</b></span>'
-    f'<span class="item">Low<b>{ticker["low"]:,.2f}</b></span>'
-    f'<span class="item">India time<b>{view["time"]}</b></span></div>',
-    unsafe_allow_html=True)
+    view = demo.view()
+    data = demo.chart()
+    ticker = view["ticker"]
+    change, colour = signed(ticker["change"])
+    st.markdown(
+        '<div class="ticker"><span class="name">SAMPLE · 5 min</span>'
+        f'<span class="last">{ticker["last"]:,.2f}</span>'
+        f'<span class="{colour}">{change} ({ticker["change_pct"]:+.2f}%)</span>'
+        f'<span class="item">Open<b>{ticker["open"]:,.2f}</b></span>'
+        f'<span class="item">High<b>{ticker["high"]:,.2f}</b></span>'
+        f'<span class="item">Low<b>{ticker["low"]:,.2f}</b></span>'
+        f'<span class="item">India time<b>{view["time"]}</b></span></div>',
+        unsafe_allow_html=True)
 
-left, right = st.columns([3.1, 1.15], gap="medium")
+    left, right = st.columns([3.1, 1.15], gap="medium")
 
-with left:
-    st.iframe(price_chart(data), height=HEIGHT)  # our own page, never anything typed in
-    st.caption(
-        "Each candle is 5 minutes: blue rose, red fell. Purple arrows are what the bot bought and "
-        "sold. The blue area is the possible gain, the red area is what is at risk. Drag to move, "
-        "scroll to zoom. Chart library: TradingView Lightweight Charts."
-    )
+    with left:
+        st.iframe(price_chart(data), height=HEIGHT)  # our own page, never anything typed in
+        st.caption(
+            "Each candle is 5 minutes: blue rose, red fell. Purple arrows are what the bot bought and "
+            "sold. The blue area is the possible gain, the red area is what is at risk. Drag to move, "
+            "scroll to zoom. Chart library: TradingView Lightweight Charts."
+        )
 
-with right:
-    card("This trade", [
-        ("Buy at", rupees(demo.idea.buy_price), ""),
-        ("Target", rupees(demo.idea.target_price), "up"),
-        ("Stop", rupees(demo.idea.stop_price), "down"),
-        ("Shares", view["shares"], ""),
-        ("Could gain", rupees(view["could_gain"]), "up"),
-        ("At risk", rupees(view["at_risk"]), "down"),
-        ("Gain for each ₹1 risked", f"₹{view['reward_to_risk']:.1f}", ""),
-    ], pill=view["stage"])
-    st.info(view["status"])
-    if demo.decision.approved:
-        why = "; ".join(demo.decision.reasons)
-        st.success(f"Risk check passed. {why[0].upper()}{why[1:]}.")
-    else:
-        st.error("Blocked: " + "; ".join(demo.decision.reasons))
-    result, result_colour = signed(view["result"])
-    card("Practice account", [
-        ("Total value", rupees(view["total"]), ""),
-        ("Cash", rupees(view["cash"]), ""),
-        ("Shares held", view["held"], ""),
-        ("Shares with a stop", view["stopped"], ""),
-        ("Result, before charges", result, result_colour),
-    ])
-    switch = demo.execution.switch
-    st.markdown("**Emergency stop**")
+    with right:
+        card("This trade", [
+            ("Buy at", rupees(demo.idea.buy_price), ""),
+            ("Target", rupees(demo.idea.target_price), "up"),
+            ("Stop", rupees(demo.idea.stop_price), "down"),
+            ("Shares", view["shares"], ""),
+            ("Could gain", rupees(view["could_gain"]), "up"),
+            ("At risk", rupees(view["at_risk"]), "down"),
+            ("Gain for each ₹1 risked", f"₹{view['reward_to_risk']:.1f}", ""),
+        ], pill=view["stage"])
+        st.info(view["status"])
+        if demo.decision.approved:
+            why = "; ".join(demo.decision.reasons)
+            st.success(f"Risk check passed. {why[0].upper()}{why[1:]}.")
+        else:
+            st.error("Blocked: " + "; ".join(demo.decision.reasons))
+        result, result_colour = signed(view["result"])
+        card("Practice account", [
+            ("Total value", rupees(view["total"]), ""),
+            ("Cash", rupees(view["cash"]), ""),
+            ("Shares held", view["held"], ""),
+            ("Shares with a stop", view["stopped"], ""),
+            ("Result, before charges", result, result_colour),
+        ])
+        switch = demo.execution.switch
+        st.markdown("**Emergency stop**")
+        a, b = st.columns(2)
+        a.button("Stop new buying", key="stop", on_click=demo.emergency_stop, width="stretch")
+        b.button("Sell everything", key="sell_all", on_click=demo.emergency_stop, args=(True,),
+                 width="stretch")
+        if switch.state() is None:
+            st.caption("Off. Once on, only you can release it, in a terminal.")
+        else:
+            st.error(f"KILL SWITCH ON: {switch.state()}. It stays on until you release it yourself in a terminal:")
+            st.code("python3.11 src/gems/kill_switch.py release", language="bash")
+
+    happened, why_tab, orders, candles = st.tabs(["What happened", "Why this trade", "Orders", "Candles"])
+    with happened:
+        st.markdown("".join(f'<div class="step"><time>{when}</time><span>{escape(what)}</span></div>'
+                            for when, what in view["events"]), unsafe_allow_html=True)
+    with why_tab:
+        for reason in demo.idea.reasons:
+            st.write(reason)
+        gain = demo.idea.expected_r_after_costs
+        st.caption(
+            "The strategy gives no expected gain: nothing has been tested yet."
+            if gain is None
+            else f"Expected gain {gain} of the amount risked is MADE UP, so this practice idea can be bought."
+        )
+    with orders:
+        if view["orders"]:
+            st.table(view["orders"])
+        else:
+            st.write("No orders.")
+    with candles:
+        st.table([
+            {"From": f"{bar.start:%H:%M}", "Open": f"{bar.open}", "High": f"{bar.high}",
+             "Low": f"{bar.low}", "Close": f"{bar.close}"}
+            for bar in data["bars"]
+        ])
+
+
+def ticker(name: str, last, change, change_pct, items: list[tuple]) -> None:
+    text, colour = signed(change)
+    extra = "".join(f'<span class="item">{escape(label)}<b>{escape(value)}</b></span>' for label, value in items)
+    st.markdown(f'<div class="ticker"><span class="name">{escape(name)} · 5 min</span>'
+                f'<span class="last">{last:,.2f}</span>'
+                f'<span class="{colour}">{text} ({change_pct:+.2f}%)</span>{extra}</div>',
+                unsafe_allow_html=True)
+
+
+@st.fragment(run_every="30s")  # picks up new bars while the collector runs
+def market_page() -> None:
+    found = collected(data_folder())
+    if found is None:
+        st.info("No prices collected yet. Save your Upstox key, then run the day's collection.")
+        st.code("python3.11 -m venv .venv  # once\n.venv/bin/python src/gems/collect_day.py",
+                language="bash")
+        return
+    limits = load_limits()
+    st.caption("Prices collected from Upstox on this computer, for your private use only. "
+               "Do not share them.")
     a, b = st.columns(2)
-    a.button("Stop new buying", key="stop", on_click=demo.emergency_stop, width="stretch")
-    b.button("Sell everything", key="sell_all", on_click=demo.emergency_stop, args=(True,),
-             width="stretch")
-    if switch.state() is None:
-        st.caption("Off. Once on, only you can release it, in a terminal.")
-    else:
-        st.error(f"KILL SWITCH ON: {switch.state()}. It stays on until you release it yourself in a terminal:")
-        st.code("python3.11 src/gems/kill_switch.py release", language="bash")
+    symbol = a.selectbox("Share", found.symbols)
+    day = b.selectbox("Day", found.days(symbol), format_func=lambda d: f"{d:%a %d %b %Y}")
+    seen = found.day(symbol, day, limits)
+    ticker(symbol, seen.last, seen.change, seen.change_pct,
+           [("High", f"{seen.high:,.2f}"), ("Low", f"{seen.low:,.2f}"), ("Up to", f"{seen.until:%H:%M}")])
+    left, right = st.columns([3.1, 1.15], gap="medium")
+    with left:
+        st.iframe(market_chart(symbol, seen.bars, seen.times), height=HEIGHT)
+        st.caption("A gap in the chart is a 5-minute bar that was not saved. Nothing is filled in.")
+    with right:
+        saved = seen.expected - seen.missing
+        card("This day", [("Bars saved", f"{saved} of {seen.expected}", ""),
+                          ("Status", "complete" if not seen.missing else "not complete", "")])
+        clean = found.clean_days(found.symbols, limits)
+        card("Gate 1 collection", [("Clean days", f"{clean} of {CLEAN_DAYS_NEEDED}", "")])
+        st.progress(min(clean / CLEAN_DAYS_NEEDED, 1.0))
 
-happened, why_tab, orders, candles = st.tabs(["What happened", "Why this trade", "Orders", "Candles"])
-with happened:
-    st.markdown("".join(f'<div class="step"><time>{when}</time><span>{escape(what)}</span></div>'
-                        for when, what in view["events"]), unsafe_allow_html=True)
-with why_tab:
-    for reason in demo.idea.reasons:
-        st.write(reason)
-    gain = demo.idea.expected_r_after_costs
-    st.caption(
-        "The strategy gives no expected gain: nothing has been tested yet."
-        if gain is None
-        else f"Expected gain {gain} of the amount risked is MADE UP, so this practice idea can be bought."
-    )
-with orders:
-    if view["orders"]:
-        st.table(view["orders"])
-    else:
-        st.write("No orders.")
-with candles:
-    st.table([
-        {"From": f"{bar.start:%H:%M}", "Open": f"{bar.open}", "High": f"{bar.high}",
-         "Low": f"{bar.low}", "Close": f"{bar.close}"}
-        for bar in data["bars"]
-    ])
+
+page = st.radio("View", ["Practice", "Market"], horizontal=True, label_visibility="collapsed")
+if page == "Market":
+    market_page()
+else:
+    practice_page()

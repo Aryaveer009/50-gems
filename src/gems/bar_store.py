@@ -27,6 +27,10 @@ class BarStore:
             bar.symbol, bar.start.astimezone(INDIA).isoformat(), str(bar.open), str(bar.high),
             str(bar.low), str(bar.close), bar.volume))
 
+    def symbols(self) -> list[str]:
+        """Every share with at least one saved bar, in name order."""
+        return [row[0] for row in self._run("SELECT DISTINCT symbol FROM bars ORDER BY 1")]
+
     def days(self) -> list[date]:
         """Every day with at least one saved bar, oldest first."""
         rows = self._run("SELECT DISTINCT substr(start, 1, 10) FROM bars ORDER BY 1")

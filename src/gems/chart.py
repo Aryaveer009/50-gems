@@ -66,6 +66,7 @@ def chart_payload(data: dict) -> dict:
         for fill in data["fills"]
     ]
     return {
+        "label": "SAMPLE  5 min",
         "candles": candles + [{"time": t} for t in after_idea if t not in have],
         "buy": levels["Buy at"],
         "gain": [{"time": t, "value": levels["Target"]} for t in after_idea],
@@ -130,7 +131,7 @@ new ResizeObserver(() => chart.timeScale().fitContent()).observe(document.getEle
 // The numbers of the candle under the pointer, or of the newest one.
 const newest = P.candles.filter(c => c.open !== undefined).slice(-1)[0];
 const show = c => document.getElementById("legend").textContent =
-  "SAMPLE  5 min    O " + c.open.toFixed(2) + "   H " + c.high.toFixed(2) +
+  P.label + "    O " + c.open.toFixed(2) + "   H " + c.high.toFixed(2) +
   "   L " + c.low.toFixed(2) + "   C " + c.close.toFixed(2);
 show(newest);
 chart.subscribeCrosshairMove(move => {
@@ -141,12 +142,35 @@ chart.subscribeCrosshairMove(move => {
 """
 
 
-def price_chart(data: dict) -> str:
-    """A whole web page holding the chart, to be shown inside the screen."""
+def market_payload(symbol: str, bars: list, times: list) -> dict:
+    """Collected bars for one share. A wanted time with no bar stays empty."""
+    have = {bar.start: bar for bar in bars}
+    return {
+        "label": f"{symbol}  5 min",
+        "candles": [
+            _candle(moment, b.open, b.high, b.low, b.close) if (b := have.get(moment))
+            else {"time": clock_seconds(moment)}
+            for moment in sorted(set(have) | set(times))
+        ],
+        "buy": 0, "gain": [], "risk": [], "lines": [], "markers": [], "path": [],
+    }
+
+
+def _page(payload: dict) -> str:
     return PAGE % {
         "height": HEIGHT - 2,
         "library": LIBRARY.read_text(encoding="utf-8"),
-        "payload": json.dumps(chart_payload(data)).replace("<", "\\u003c"),
+        "payload": json.dumps(payload).replace("<", "\\u003c"),
         "rose": ROSE,
         "fell": FELL,
     }
+
+
+def price_chart(data: dict) -> str:
+    """A whole web page holding the practice chart, to be shown inside the screen."""
+    return _page(chart_payload(data))
+
+
+def market_chart(symbol: str, bars: list, times: list) -> str:
+    """The same chart for collected prices."""
+    return _page(market_payload(symbol, bars, times))

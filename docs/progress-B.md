@@ -381,3 +381,11 @@ The made-up full day gave the same results as before.
 - Please both agree: a third-party library file in the repo, and the dark theme in
   `.streamlit/config.toml`.
 - Not done: the screen does not show live prices. The TradingView logo on the chart must stay.
+
+## 16 December 2026, a Market page for collected prices
+- Done: the screen has a second page, "Market", that draws the bars the collector saved (share and
+  day pickers, the day's figures, bars saved, clean days of 10), and refreshes every 30 seconds. A
+  missing bar stays a gap. It only reads `data/prices.db`; it was tried with made-up prices.
+  346 tests pass on a Mac.
+- Upstox prices are for private use: the screen opens only on this computer and says not to share.
+- Not done: it shows finished 5-minute bars, not every price as it happens.
