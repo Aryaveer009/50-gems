@@ -3,6 +3,7 @@
 Only Half B writes here. Newest first.
 
 ## 16 December 2026
+- A guide for the first collection day, in `shared/First collection day.md`. Half A: you need your own key and `data/watch.txt`.
 - An on/off switch to start collection by itself each weekday morning on a Mac (pull request 29, merge after 28). Switched on nowhere yet.
 - Watchlist, 15 minute and 1 hour candles and moving averages on the Market page (pull request 28).
 - A Market page that charts the collected prices, added to pull request 28.

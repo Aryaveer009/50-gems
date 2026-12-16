@@ -3,6 +3,7 @@
 A short, shared picture of the project for both of us. Open the `docs/` folder in Obsidian (see [docs/obsidian.md](../obsidian.md)).
 
 ## Start here
+- [First collection day](shared/First%20collection%20day.md): what to run and what each message means.
 - [Next steps](shared/Next%20steps.md): where the work stands and who does what next.
 - [Stages and where we are](shared/Stages%20and%20where%20we%20are.md), [Map](shared/Map.md), [Rules](shared/Rules.md).
 - [Decisions](shared/Decisions.md), [Open questions](shared/Open%20questions.md), [Known limits and risks](shared/Known%20limits%20and%20risks.md), [Tests and what is not proven](shared/Tests%20and%20what%20is%20not%20proven.md).
