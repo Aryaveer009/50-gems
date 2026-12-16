@@ -30,12 +30,13 @@ class Plan(unittest.TestCase):
                                                  {"Weekday": 4, "Hour": 19, "Minute": 30}))
 
     def test_the_job_runs_the_day_runner_from_the_project(self):
-        job = plistlib.loads(schedule.job(Path("/a b/project"), MONDAY, INDIA))
+        project = Path("/a b/project")  # written each computer's own way, so tests pass on Windows
+        job = plistlib.loads(schedule.job(project, MONDAY, INDIA))
         self.assertEqual(job["Label"], "in.gems.collect")
-        self.assertEqual(job["ProgramArguments"],
-                         ["/a b/project/.venv/bin/python", "/a b/project/src/gems/collect_day.py"])
-        self.assertEqual(job["WorkingDirectory"], "/a b/project")
-        self.assertEqual(job["StandardOutPath"], "/a b/project/data/scheduled.log")
+        self.assertEqual(job["ProgramArguments"], [str(project / ".venv" / "bin" / "python"),
+                                                   str(project / "src" / "gems" / "collect_day.py")])
+        self.assertEqual(job["WorkingDirectory"], str(project))
+        self.assertEqual(job["StandardOutPath"], str(project / "data" / "scheduled.log"))
         self.assertNotIn("RunAtLoad", job)  # turning it on does not start a run by itself
         self.assertEqual(len(job["StartCalendarInterval"]), 5)
 
