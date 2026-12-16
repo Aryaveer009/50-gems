@@ -406,3 +406,11 @@ The made-up full day gave the same results as before.
 ### Limits of this work
 - Mac only. The Mac must be logged in with the lid open; if it was asleep it starts late.
 - It runs whatever is in the project folder at that moment.
+
+## 16 December 2026, nine fixes to the screen, the morning start and the collector
+- Done: turning the morning start on again no longer loses it quietly, and `on`/`off` leave it alone
+  while a collection is running (`force` overrides). Only one collection runs at a time. A bad share
+  list now shows a notification. The screen keeps the chosen story and day, counts clean days by
+  `data/watch.txt`, draws unchanged candles grey and says when there are too few for an average.
+  372 tests pass on a Mac. Made-up data only.
+- Not tried: the changes to the morning start have not been run against the Mac's real scheduler.

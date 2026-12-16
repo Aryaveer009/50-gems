@@ -10,6 +10,7 @@ from pathlib import Path
 
 from gems import schedule
 from gems.bars import INDIA
+from gems.one_collector import only_one
 
 MONDAY = date(2027, 1, 4)
 
@@ -59,7 +60,7 @@ class Commands(unittest.TestCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             code = schedule.main(list(words), self.project, self.agents, run=run, platform=platform,
-                                 today=MONDAY, zone=INDIA, user=501)
+                                 today=MONDAY, zone=INDIA, user=501, sleep=lambda seconds: None)
         return code, out.getvalue()
 
     def plist(self):
@@ -93,6 +94,40 @@ class Commands(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertFalse(self.plist().exists())
         self.assertIn("could not", text)
+
+    def test_a_second_on_that_fails_keeps_the_older_start(self):
+        self.run_command("on")
+        older = self.plist().read_bytes()
+        answers = [5, 5, 5, 0]  # the new one is refused three times, then the older one loads
+
+        def run(command):
+            return answers.pop(0) if "bootstrap" in command else 0
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = schedule.main(["on"], self.project, self.agents, run=run, platform="darwin",
+                                 today=MONDAY, zone=INDIA, user=501, sleep=lambda seconds: None)
+        self.assertEqual((code, self.plist().read_bytes(), answers), (1, older, []))
+        self.assertIn("still on", out.getvalue())
+
+    def test_if_neither_loads_it_says_it_is_off(self):
+        self.run_command("on")
+        self.fail = True
+        code, text = self.run_command("on")
+        self.assertEqual((code, self.plist().exists()), (1, False))
+        self.assertIn("is off", text)
+
+    def test_a_running_collection_is_not_stopped_unless_forced(self):
+        self.run_command("on")
+        (self.project / "data").mkdir(exist_ok=True)
+        with only_one(self.project / "data"):
+            self.ran.clear()
+            for word in ("off", "on"):
+                code, text = self.run_command(word)
+                self.assertEqual((code, self.ran, self.plist().exists()), (1, [], True))
+                self.assertIn(f"{word} force", text)
+            self.assertEqual(self.run_command("off", "force")[0], 0)
+        self.assertFalse(self.plist().exists())
 
     def test_status_says_whether_it_is_on(self):
         self.assertIn("is off", self.run_command("status")[1])
