@@ -3,6 +3,7 @@
 Only Half B writes here. Newest first.
 
 ## 16 December 2026
+- An on/off switch to start collection by itself each weekday morning on a Mac (pull request 29, merge after 28). Switched on nowhere yet.
 - Watchlist, 15 minute and 1 hour candles and moving averages on the Market page (pull request 28).
 - A Market page that charts the collected prices, added to pull request 28.
 - A better practice screen with TradingView's chart library (pull request 28, merge after 24). Please look: a third-party library file is added with its licence, and `.streamlit/config.toml` gets a dark theme.
