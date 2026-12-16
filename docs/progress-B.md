@@ -372,3 +372,27 @@ Seven problems were reproduced with made-up data and fixed, each with a test tha
 - `check_setup.py` shows a market status it does not know as a warning, not a failure.
 332 tests pass on a Mac. 18 fixes were broken one at a time in a copy and a test failed each time.
 The made-up full day gave the same results as before.
+
+## 16 December 2026, a new practice screen
+- Done: a dark trading layout with a price bar, a large chart, a trade panel, tabs and a "Play to the
+  end" button. The chart now uses TradingView Lightweight Charts 5.4.0 (Apache-2.0), kept in
+  `src/gems/vendor/` with its licence; it loads nothing from the internet. Still made-up prices only.
+  338 tests pass on a Mac.
+- Please both agree: a third-party library file in the repo, and the dark theme in
+  `.streamlit/config.toml`.
+- Not done: the screen does not show live prices. The TradingView logo on the chart must stay.
+
+## 16 December 2026, a Market page for collected prices
+- Done: the screen has a second page, "Market", that draws the bars the collector saved (share and
+  day pickers, the day's figures, bars saved, clean days of 10), and refreshes every 30 seconds. A
+  missing bar stays a gap. It only reads `data/prices.db`; it was tried with made-up prices.
+  346 tests pass on a Mac.
+- Upstox prices are for private use: the screen opens only on this computer and says not to share.
+- Not done: it shows finished 5-minute bars, not every price as it happens.
+
+## 16 December 2026, watchlist, longer candles and moving averages
+- Done: the Market page has a watchlist with each share's price and change, 5 minute, 15 minute and
+  1 hour candles, and 9 and 20 candle moving averages that can be switched off. Longer candles are
+  added up from saved 5-minute bars; one with a bar missing is left as a gap, and an average is drawn
+  only where every candle it needs was saved. 353 tests pass on a Mac. Made-up prices only.
+- Next: see it with real prices before adding more to the screen.
