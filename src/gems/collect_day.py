@@ -30,6 +30,7 @@ from gems import bar_check, collection_report, upstox_feed
 from gems.bar_store import BarStore
 from gems.bars import INDIA
 from gems.kill_switch import data_folder
+from gems.one_collector import only_one
 from gems.risk_limits import load_limits
 from gems.upstox_holidays import HOLIDAYS_URL, UPSTOX, parse_holidays
 from gems.upstox_prices import AuthError, PriceError, http_fetch, load_token
@@ -171,11 +172,17 @@ def main(arguments: list[str], folder: Path | None = None,
         watch = read_watch(folder / "watch.txt")
     except ValueError as error:
         print(error)
+        alert("Collection did not start: check the share list in data/watch.txt.")
         return 2
     folder.mkdir(parents=True, exist_ok=True)
     day = _day_to_collect(folder, clock())
-    with open(folder / f"collect-{day}.log", "a", encoding="utf-8") as log, \
+    with only_one(folder) as free, \
+            open(folder / f"collect-{day}.log", "a", encoding="utf-8") as log, \
             contextlib.redirect_stdout(_Both(sys.stdout, log)):
+        if not free:
+            print("A collection is already running, so this one stops. "
+                  f"Its messages are in data/collect-{day}.log.")
+            return 1
         try:
             return _day(watch, folder, day, clock, sleep, collect, check, report, connect,
                         keep_awake, closed_days, alert)
