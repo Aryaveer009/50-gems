@@ -334,3 +334,14 @@ To check before the run:
   with the market closed, saves nothing and cannot trade. Made-up data only.
 - Run: `.venv/bin/python src/gems/check_setup.py`
 - The holiday list is only shown here. The collector and the risk checks still do not use it.
+
+## 16 December 2026, trouble alerts and holidays for the collection day
+- Done: `collect_day.py` skips NSE market holidays (from Upstox's list; if the list cannot be read it
+  carries on). On a Mac it shows a notification if it cannot start, if no bar is saved for 12 minutes
+  while the market is open, and when the day ends (saying whether the bars matched Upstox's).
+  The holiday reading moved to `upstox_holidays.py`, shared with `check_setup.py`.
+- Made-up data only. A test notification was sent on this Mac.
+
+### Limits of this work
+- The 12 minutes is for all shares together: one share going quiet alone is not noticed.
+- No notification on Windows. The risk checks still do not use the holiday list.

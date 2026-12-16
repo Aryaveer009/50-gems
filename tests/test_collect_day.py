@@ -16,6 +16,7 @@ else:
     from gems import collect_day
 
 from tests.test_risk_engine import at
+from tests.test_upstox_feed import KEY, message
 
 SHARES = "# my test shares\nSAMPLE=NSE_EQ|MADEUP000001\n\nOTHER=NSE_EQ|MADEUP000002\n"
 
@@ -27,7 +28,7 @@ class Day(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
         (self.folder / "watch.txt").write_text(SHARES, encoding="utf-8")
-        self.calls, self.slept = [], []
+        self.calls, self.slept, self.alerts = [], [], []
 
     def run_day(self, start, **replace):
         self.now = at(start)
@@ -51,6 +52,8 @@ class Day(unittest.TestCase):
             "report": lambda symbols: self.calls.append(("report", symbols)),
             "connect": lambda: "a made-up connection",
             "keep_awake": lambda: self.calls.append(("awake",)),
+            "closed_days": lambda fetch: {},
+            "alert": self.alerts.append,
         }
         parts.update(replace)
         out = io.StringIO()
@@ -139,9 +142,147 @@ class Day(unittest.TestCase):
         again = (self.folder / "collect-2027-01-04.log").read_text(encoding="utf-8")
         self.assertEqual(again.count("saved something"), 2)
 
+    def test_a_market_holiday_is_skipped_and_said(self):
+        closed = {at("2027-01-04T00:00:00+05:30").date(): "Made-up Day"}
+        code, text = self.run_day("2027-01-04T08:00:00+05:30", closed_days=lambda fetch: closed)
+        self.assertEqual((code, self.calls, self.slept), (0, [], []))
+        self.assertIn("market holiday: Made-up Day", text)
+        self.assertEqual(len(self.alerts), 1)
+
+    def test_an_unreadable_holiday_list_does_not_stop_the_day(self):
+        def broken(fetch):
+            raise collect_day.PriceError("Upstox answered HTTP 500")
+
+        code, text = self.run_day("2027-01-04T09:10:00+05:30", closed_days=broken)
+        self.assertEqual((code, self.names()), (0, ["awake", "collect", "check", "report"]))
+        self.assertIn("could not read the holiday list", text)
+
+    def test_a_refused_key_at_the_holiday_list_stops_and_alerts(self):
+        def refused(fetch):
+            raise collect_day.AuthError("Upstox refused the token (HTTP 401).")
+
+        code, _ = self.run_day("2027-01-04T09:10:00+05:30", closed_days=refused)
+        self.assertEqual((code, self.calls), (1, []))
+        self.assertIn("refused", self.alerts[0])
+
+    def test_you_are_told_when_it_cannot_start(self):
+        def no_key():
+            raise collect_day.PriceError("No token found.")
+
+        self.run_day("2027-01-04T08:00:00+05:30", connect=no_key)
+        self.assertEqual(len(self.alerts), 1)
+        self.assertIn("No token found", self.alerts[0])
+
+    def test_you_are_told_how_the_day_ended(self):
+        for result, words in ((0, "bars match Upstox"), (1, "check the log")):
+            with self.subTest(result):
+                self.alerts.clear()
+                self.run_day("2027-01-04T15:10:00+05:30", check=lambda shares, r=result: r)
+                self.assertEqual(len(self.alerts), 1)
+                self.assertIn(words, self.alerts[0])
+
     def test_a_wrong_command_is_refused(self):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(collect_day.main(["extra"], self.folder), 2)
+
+
+@unittest.skipUnless(collect_day, "needs protobuf and websockets")
+class Trouble(unittest.TestCase):
+    def setUp(self):
+        self.alerts = []
+        self.watch = collect_day.Watchdog(self.alerts.append, at("2027-01-04T09:15:00+05:30"),
+                                          at("2027-01-04T15:00:00+05:30"))
+
+    def look(self, clock):
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.watch.look(at(f"2027-01-04T{clock}+05:30"))
+
+    def test_no_bar_for_twelve_minutes_is_reported_once(self):
+        for clock in ("09:00:00", "09:15:00", "09:26:59"):
+            self.look(clock)
+        self.assertEqual(self.alerts, [])
+        self.look("09:27:01")
+        self.look("09:40:00")
+        self.assertEqual(len(self.alerts), 1)
+
+    def test_bars_arriving_keep_it_quiet_and_a_new_gap_is_reported_again(self):
+        self.watch.saved(at("2027-01-04T09:20:02+05:30"))
+        self.look("09:31:00")
+        self.assertEqual(self.alerts, [])
+        self.look("09:33:00")
+        self.watch.saved(at("2027-01-04T09:35:02+05:30"))
+        self.look("09:48:00")
+        self.assertEqual(len(self.alerts), 2)
+
+    def test_after_the_last_bar_silence_is_normal(self):
+        self.watch.saved(at("2027-01-04T15:05:02+05:30"))
+        self.look("15:09:59")
+        self.look("18:00:00")
+        self.assertEqual(self.alerts, [])
+
+    def test_the_real_collecting_is_watched(self):
+        self.collect_silently("09:10")
+
+    def test_a_late_start_is_not_alarmed_at_once(self):
+        first_alarm = self.collect_silently("11:00")
+        self.assertGreater(first_alarm, at("2027-01-04T11:12:00+05:30"))
+        self.assertLess(first_alarm, at("2027-01-04T11:15:00+05:30"))
+
+    def test_saved_bars_keep_the_alarm_quiet_until_they_stop(self):
+        first_alarm = self.collect_silently("09:10", prices_until="09:45")
+        self.assertGreater(first_alarm, at("2027-01-04T09:52:00+05:30"))  # not 12 min after 09:15
+
+    def collect_silently(self, start, prices_until=None):
+        """Runs the real collecting. Prices come until `prices_until`, then nothing. Returns when
+        the "no bar" alarm was raised."""
+        now = [at(f"2027-01-04T{start}:00+05:30")]
+        raised = []
+
+        def alert(message):
+            self.alerts.append(message)
+            if "No bar saved" in message:
+                raised.append(now[0])
+
+        class Silent:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def send(self, data):
+                pass
+
+            def recv(self, timeout=None):
+                now[0] += timedelta(seconds=30)
+                opened = at("2027-01-04T09:15:00+05:30")
+                if prices_until and opened <= now[0] < at(f"2027-01-04T{prices_until}:00+05:30"):
+                    return message((now[0], 100.0, 1), key=KEY)
+                raise TimeoutError
+
+        for name, value in (("websocket_connect", lambda url: Silent()),
+                            ("authorized_url", lambda fetch: "wss://made-up.upstox.com/x")):
+            self.addCleanup(setattr, collect_day.upstox_feed, name,
+                            getattr(collect_day.upstox_feed, name))
+            setattr(collect_day.upstox_feed, name, value)
+
+        def sleep(seconds):
+            now[0] += timedelta(seconds=seconds)
+
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            (Path(folder) / "watch.txt").write_text(SHARES, encoding="utf-8")
+            collect_day.main([], Path(folder), lambda: now[0], sleep, connect=lambda: "made up",
+                             keep_awake=lambda: None, closed_days=lambda fetch: {},
+                             alert=alert, check=lambda shares: 1,
+                             report=lambda symbols: 0)
+        self.assertEqual(len(raised), 1)
+        return raised[0]
+
+    def test_a_mac_notification_passes_the_words_as_words_not_as_a_command(self):
+        command = collect_day.notify_command("darwin", 'a "quoted" message')
+        self.assertEqual((command[0], command[-2:]), ("osascript", ["50 GEMS", 'a "quoted" message']))
+        self.assertNotIn("quoted", " ".join(command[:-1]))
+        self.assertIsNone(collect_day.notify_command("win32", "x"))
 
 
 @unittest.skipUnless(collect_day, "needs protobuf and websockets")

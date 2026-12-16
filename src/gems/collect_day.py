@@ -8,6 +8,8 @@ are. It only reads prices; there is no order code here.
 
 The shares are listed in data/watch.txt, one "NAME=NSE_EQ|CODE" on each line (# starts a note).
 Everything printed is also kept in data/collect-DATE.log. Stop early with Ctrl+C.
+It skips market holidays, and on a Mac it shows a notification if it cannot start, if no bar is
+saved for 12 minutes while the market is open, and when the day is over.
 """
 
 import contextlib
@@ -26,11 +28,13 @@ from gems.bar_store import BarStore
 from gems.bars import INDIA
 from gems.kill_switch import data_folder
 from gems.risk_limits import load_limits
+from gems.upstox_holidays import HOLIDAYS_URL, UPSTOX, parse_holidays
 from gems.upstox_prices import AuthError, PriceError, http_fetch, load_token
 
 BEFORE_OPEN = timedelta(minutes=5)  # start listening this long before the market opens
 AFTER_SELL_TIME = timedelta(minutes=10)  # the last bar needed ends 5 minutes after the sell time
 LONGEST_NAP = 60  # seconds, so Ctrl+C is answered quickly
+QUIET_TOO_LONG = timedelta(minutes=12)  # a bar is due every 5 minutes
 
 
 class _Both:
@@ -68,6 +72,59 @@ def awake_command(platform: str, pid: int) -> list[str] | None:
     return ["caffeinate", "-i", "-w", str(pid)] if platform == "darwin" else None
 
 
+def notify_command(platform: str, message: str) -> list[str] | None:
+    """A Mac notification. The words are handed over as data, never as part of the script."""
+    if platform != "darwin":
+        return None
+    return ["osascript", "-e", "on run argv",
+            "-e", "display notification (item 2 of argv) with title (item 1 of argv)",
+            "-e", "end run", "50 GEMS", message]
+
+
+def _notify(message: str) -> None:
+    command = notify_command(sys.platform, message)
+    if command:
+        try:
+            subprocess.run(command, check=False, capture_output=True, timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            pass  # the message is also on the screen and in the log
+
+
+class Watchdog:
+    """Says so when bars stop being saved while the market is open. Once per gap."""
+
+    def __init__(self, alert: Callable[[str], None], opens: datetime, last_due: datetime):
+        self.alert = alert
+        self.opens = opens
+        self.last_due = last_due  # the start of the last bar wanted
+        self.last_saved = opens
+        self.told = False
+
+    def saved(self, now: datetime) -> None:
+        self.last_saved, self.told = max(now, self.opens), False
+
+    def look(self, now: datetime) -> None:
+        if self.last_saved >= self.last_due or self.told:
+            return
+        if now - self.last_saved > QUIET_TOO_LONG:
+            self.told = True
+            message = "No bar saved for 12 minutes. Check the internet and the Terminal window."
+            print(message)
+            self.alert(message)
+
+
+class _WatchedStore(BarStore):
+    """The bar store, telling the watchdog each time something is saved."""
+
+    def __init__(self, path: Path, watchdog: Watchdog, clock: Callable[[], datetime]):
+        super().__init__(path)
+        self.watchdog, self.clock = watchdog, clock
+
+    def save(self, bar) -> None:
+        super().save(bar)
+        self.watchdog.saved(self.clock())
+
+
 def _keep_awake() -> None:
     command = awake_command(sys.platform, os.getpid())
     if command:
@@ -82,7 +139,8 @@ def main(arguments: list[str], folder: Path | None = None,
          sleep: Callable[[float], None] = time.sleep, *,
          collect: Callable | None = None, check: Callable | None = None,
          report: Callable | None = None, connect: Callable | None = None,
-         keep_awake: Callable[[], None] = _keep_awake) -> int:
+         keep_awake: Callable[[], None] = _keep_awake, closed_days: Callable | None = None,
+         alert: Callable[[str], None] = _notify) -> int:
     if arguments:
         print("This takes no words. List the shares in data/watch.txt.")
         return 2
@@ -99,24 +157,55 @@ def main(arguments: list[str], folder: Path | None = None,
     folder.mkdir(parents=True, exist_ok=True)
     with open(folder / f"collect-{today}.log", "a", encoding="utf-8") as log, \
             contextlib.redirect_stdout(_Both(sys.stdout, log)):
-        return _day(watch, folder, today, clock, sleep, collect, check, report, connect, keep_awake)
+        return _day(watch, folder, today, clock, sleep, collect, check, report, connect,
+                    keep_awake, closed_days, alert)
 
 
-def _day(watch, folder, today, clock, sleep, collect, check, report, connect, keep_awake) -> int:
+def _holiday(fetch, today, closed_days) -> str | None:
+    """Today's holiday name, or None. A list we cannot read does not stop the day."""
+    try:
+        return closed_days(fetch).get(today)
+    except AuthError:
+        raise
+    except PriceError as error:
+        print(f"could not read the holiday list: {error}")
+        return None
+
+
+def _day(watch, folder, today, clock, sleep, collect, check, report, connect, keep_awake,
+         closed_days, alert) -> int:
     limits, names = load_limits(), upstox_feed.parse_shares(watch)
     prices = folder / "prices.db"
     opens = datetime.combine(today, limits.market_opens_at, INDIA)
     stops = datetime.combine(today, limits.sell_everything_at, INDIA) + AFTER_SELL_TIME
     check = check or (lambda shares: bar_check.main(shares, prices))
     report = report or (lambda symbols: collection_report.main(symbols, prices))
-    connect = connect or (lambda: http_fetch(load_token(), base_url=upstox_feed.AUTHORIZE_BASE))
-    collect = collect or (lambda shares, fetch, should_stop: upstox_feed.run_feed(
-        lambda: upstox_feed.authorized_url(fetch), upstox_feed.websocket_connect,
-        upstox_feed.Collector(BarStore(prices), limits), shares, clock, sleep, should_stop))
+    connect = connect or (lambda: http_fetch(load_token(), base_url=UPSTOX))
+    closed_days = closed_days or (lambda fetch: parse_holidays(fetch(HOLIDAYS_URL))[0])
+
+    def watched_collect(shares, fetch, should_stop):
+        watchdog = Watchdog(alert, max(opens, clock()),  # a late start is not a silence
+                            datetime.combine(today, limits.sell_everything_at, INDIA))
+
+        def look_then_ask():
+            watchdog.look(clock())
+            return should_stop()
+
+        upstox_feed.run_feed(
+            lambda: upstox_feed.authorized_url(fetch), upstox_feed.websocket_connect,
+            upstox_feed.Collector(_WatchedStore(prices, watchdog, clock), limits), shares,
+            clock, sleep, look_then_ask)
+
+    collect = collect or watched_collect
 
     if clock() < stops:
         try:
             fetch = connect()  # now, so a missing key is found before any waiting
+            holiday = _holiday(fetch, today, closed_days)
+            if holiday:
+                print(f"Today is a market holiday: {holiday}. Nothing to collect.")
+                alert(f"Market holiday today: {holiday}. Nothing to collect.")
+                return 0
             keep_awake()
             if clock() > opens:
                 print(f"Started after {opens:%H:%M}: the first bars are missing, "
@@ -129,14 +218,17 @@ def _day(watch, folder, today, clock, sleep, collect, check, report, connect, ke
             collect(names, fetch, lambda: clock() >= stops)
         except PriceError as error:  # includes a refused key
             print(error)
+            alert(f"Collection stopped: {error}")
             return 1
         except KeyboardInterrupt:
             print("stopped before the end of the day")
             return 1
     else:
         print("Today's collecting time is over. Checking what was saved.")
-    check(watch)
+    matched = check(watch) == 0
     report(list(names.values()))
+    alert("Collection day finished: bars match Upstox." if matched
+          else "Collection day finished: check the log, the bars do not all match.")
     return 0
 
 

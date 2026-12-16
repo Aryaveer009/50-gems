@@ -6,7 +6,6 @@ stream and listens for a few seconds. It only reads; it saves nothing and cannot
     .venv/bin/python src/gems/check_setup.py
 """
 
-import json
 import sys
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
@@ -22,30 +21,11 @@ from gems.bars import INDIA
 from gems.collect_day import read_watch
 from gems.kill_switch import data_folder
 from gems.risk_limits import RiskLimits, load_limits
+from gems.upstox_holidays import HOLIDAYS_URL, UPSTOX, parse_holidays
 from gems.upstox_prices import AuthError, PriceError, http_fetch, load_token
 from gems.upstox_proto import MarketDataFeed_pb2 as proto
 
-UPSTOX = "https://api.upstox.com"  # the only place the key is ever sent
-HOLIDAYS_URL = UPSTOX + "/v2/market/holidays"
 LISTEN_FOR = timedelta(seconds=15)
-
-
-def parse_holidays(text: str) -> tuple[dict[date, str], dict[date, str]]:
-    """Days NSE is closed, and days it keeps special hours, each with Upstox's description."""
-    try:
-        reply = json.loads(text)
-        if reply["status"] != "success":
-            raise PriceError("Upstox did not report success for the holiday list")
-        closed, special = {}, {}
-        for row in reply["data"]:
-            day = date.fromisoformat(row["date"])
-            if "NSE" in row["closed_exchanges"]:
-                closed[day] = str(row["description"])
-            elif row["holiday_type"] == "SPECIAL_TIMING":
-                special[day] = str(row["description"])
-    except (ValueError, KeyError, TypeError):
-        raise PriceError("the holiday list was not in the expected shape") from None
-    return closed, special
 
 
 def next_market_day(now: datetime, closed: dict[date, str], limits: RiskLimits) -> date:
