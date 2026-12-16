@@ -345,3 +345,15 @@ To check before the run:
 ### Limits of this work
 - The 12 minutes is for all shares together: one share going quiet alone is not noticed.
 - No notification on Windows. The risk checks still do not use the holiday list.
+
+## 16 December 2026, late prices at the end of a bar (found by a dress rehearsal)
+- Found: playing a made-up whole day, the collector lost the last prices of bars when messages were
+  late or the Mac's clock ran fast, because it closed a bar 2 seconds after it ended. With the clock
+  5 s fast only 40 to 45 of 70 bars had the right prices.
+- Done: it now waits 15 seconds (nothing trades on these bars). In the rehearsal all 70 bars were
+  right with messages 4 s late and the clock up to 12 s fast. 318 tests pass on a Mac.
+- Not fixed: a dropped connection loses one bar, so that day is not clean. Filling the gap from
+  Upstox's candles would change what "clean" means, so both of us would need to agree. "Clean" only
+  means no bar is missing, not that its prices are right.
+- `live.py` (practice trading on live prices) closes bars with no wait at all. Look at this before
+  it is ever connected to the real feed.

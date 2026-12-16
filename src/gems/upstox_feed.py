@@ -40,7 +40,9 @@ AUTHORIZE_BASE = "https://api.upstox.com/v3/feed"
 AUTHORIZE_URL = AUTHORIZE_BASE + "/market-data-feed/authorize"
 MARKET_CLOSES = clock_time(15, 30)  # India time
 SILENCE_LIMIT = timedelta(seconds=60)  # in market hours, this long with no message means trouble
-LATE_GRACE = timedelta(seconds=2)  # wait this long for the last price of a bar to arrive
+# Wait this long after a bar ends before closing it by this computer's clock, so its last prices
+# are not lost to a slow network or a fast clock. Nothing trades on these bars, so waiting is free.
+LATE_GRACE = timedelta(seconds=15)
 LONGEST_WAIT = 60  # seconds between tries to connect again
 
 

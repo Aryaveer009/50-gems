@@ -194,14 +194,21 @@ class Collecting(unittest.TestCase):
 
     def test_prices_become_a_saved_five_minute_bar(self):
         self.run_feed([[self.step("09:15:00", 100.0, 1), self.step("09:16:00", 102.0, 2),
-                        self.step("09:19:59", 101.0, 3), self.step("09:20:05")]])
+                        self.step("09:19:59", 101.0, 3), self.step("09:20:16")]])
         self.assertEqual(self.bars(), [("09:15", Decimal("100.00"), Decimal("102.00"),
                                         Decimal("100.00"), Decimal("101.00"), 6)])
+
+    def test_the_last_price_of_a_bar_is_kept_when_it_arrives_late(self):
+        # Sent at 09:19:59, arriving 10 s after the bar ended (slow network, or a fast clock here).
+        late = message((at("2027-01-04T09:19:59+05:30"), 101.0, 1))
+        self.run_feed([[self.step("09:15:00", 100.0), self.step("09:19:30", 100.5), self.step("09:20:08"),
+                        (at("2027-01-04T09:20:10+05:30"), late), self.step("09:20:16")]])
+        self.assertEqual([(b[0], b[4]) for b in self.bars()], [("09:15", Decimal("101.00"))])
 
     def test_a_bar_with_a_break_in_it_is_thrown_away(self):
         clock, sockets, _ = self.run_feed([
             [self.step("09:15:00", 100.0), (at("2027-01-04T09:17:00+05:30"), OSError("gone"))],
-            [self.step("09:18:00", 101.0), self.step("09:20:00", 102.0), self.step("09:25:05")],
+            [self.step("09:18:00", 101.0), self.step("09:20:00", 102.0), self.step("09:25:16")],
         ])
         self.assertEqual([b[0] for b in self.bars()], ["09:20"])  # 09:15 had a hole in it
         self.assertEqual(len(sockets), 2)  # it connected again
