@@ -281,3 +281,28 @@ To check before the run:
 - Trading in the closing-auction shares now runs until 15:30. Upstox squares off intraday positions at
   15:20. Our rule "sell everything at 15:00" is earlier than both. Please check the history rules
   against these times.
+
+## 16 December 2026, live price connection (built, not yet tried on Upstox)
+- Done: `src/gems/upstox_feed.py` collects live prices into 5-minute bars in `data/prices.db`. It only
+  reads: there is no order code in it. The read-only token goes to api.upstox.com only, to ask for a
+  one-time address; redirects are refused and the price stream carries no token. A lost connection is
+  retried with growing waits and the broken bar is thrown away. A minute of silence in market hours
+  also counts as lost, which closes the old "silent feed saves a partial bar" gap only when the whole
+  feed goes quiet, not one share.
+- Uses Upstox's own message format (`src/gems/upstox_proto/`, downloaded 16 December, made into
+  Python with protoc 37.0).
+- Tested on made-up messages only, and once against a small server on this computer. **It has not
+  connected to Upstox.** The account is still being opened, so there is no token yet.
+- Run: `.venv/bin/python src/gems/upstox_feed.py "NAME=NSE_EQ|CODE" ...`, then
+  `collection_report.py NAME ...` to count clean days. Instrument codes come from Upstox's
+  instrument list, not downloaded yet.
+- Please both agree: `requirements.txt` gains `protobuf==7.37.0` and `websockets==17.4` (both already
+  came with Streamlit).
+
+### Not proven or not handled
+- The volume in a bar adds only the trades this "last price" stream shows, so it is lower than the
+  exchange's volume. Nothing trades on live volume today. The history loader has real volumes, so do
+  not compare the two.
+- Exact repeats of the same trade are skipped. Two different trades with the same time, price and
+  size would count once.
+- Market holidays are not checked yet. On a holiday it keeps reconnecting and saves nothing.
