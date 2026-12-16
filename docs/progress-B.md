@@ -396,3 +396,30 @@ The made-up full day gave the same results as before.
   added up from saved 5-minute bars; one with a bar missing is left as a gap, and an average is drawn
   only where every candle it needs was saved. 353 tests pass on a Mac. Made-up prices only.
 - Next: see it with real prices before adding more to the screen.
+
+## 16 December 2026, start collection by itself (built, not switched on)
+- Done: `src/gems/schedule.py` with `on`, `status` and `off` puts a weekday 09:00 India time start of
+  `collect_day.py` into the Mac's own scheduler, and removes it again. 363 tests pass on a Mac. It has
+  not been switched on.
+- Turn it on only after the key is saved and `check_setup.py` says ready.
+
+### Limits of this work
+- Mac only. The Mac must be logged in with the lid open; if it was asleep it starts late.
+- It runs whatever is in the project folder at that moment.
+
+## 16 December 2026, nine fixes to the screen, the morning start and the collector
+- Done: turning the morning start on again no longer loses it quietly, and `on`/`off` leave it alone
+  while a collection is running (`force` overrides). Only one collection runs at a time. A bad share
+  list now shows a notification. The screen keeps the chosen story and day, counts clean days by
+  `data/watch.txt`, draws unchanged candles grey and says when there are too few for an average.
+  372 tests pass on a Mac. Made-up data only.
+- Not tried: the changes to the morning start have not been run against the Mac's real scheduler.
+
+## 16 December 2026, first real connection to Upstox
+- Done: the read-only key is saved and `check_setup.py` says ready: holiday list read, price stream
+  opened, a price came for 3 of 3 shares. No bars collected yet.
+- Fixed: Upstox's front door (Cloudflare) refused Python's default program name with HTTP 403
+  ("Error 1010") before looking at the key. `src/gems/upstox_connect.py` now names the program on
+  every request. 374 tests pass on a Mac.
+- For Half A: `http_fetch` in the price loader sends no program name, so a history download will be
+  refused the same way. Its message also calls every 403 a refused key.
