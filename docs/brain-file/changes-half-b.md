@@ -3,6 +3,7 @@
 Only Half B writes here. Newest first.
 
 ## 16 December 2026
+- A better practice screen with TradingView's chart library (pull request 28, merge after 24). Please look: a third-party library file is added with its licence, and `.streamlit/config.toml` gets a dark theme.
 - Practice trading now waits 3 seconds for a bar's last prices, so a slightly late price still counts (pull request 27). Please review; it can go in any order.
 - Brain file added to the repo (pull request 26). Half A: please check the `half-a/` notes and correct them.
 - Live price collection from Upstox, read-only (pull request 22). Not yet connected to Upstox.
