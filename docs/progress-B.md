@@ -414,3 +414,12 @@ The made-up full day gave the same results as before.
   `data/watch.txt`, draws unchanged candles grey and says when there are too few for an average.
   372 tests pass on a Mac. Made-up data only.
 - Not tried: the changes to the morning start have not been run against the Mac's real scheduler.
+
+## 16 December 2026, first real connection to Upstox
+- Done: the read-only key is saved and `check_setup.py` says ready: holiday list read, price stream
+  opened, a price came for 3 of 3 shares. No bars collected yet.
+- Fixed: Upstox's front door (Cloudflare) refused Python's default program name with HTTP 403
+  ("Error 1010") before looking at the key. `src/gems/upstox_connect.py` now names the program on
+  every request. 374 tests pass on a Mac.
+- For Half A: `http_fetch` in the price loader sends no program name, so a history download will be
+  refused the same way. Its message also calls every 403 a refused key.
