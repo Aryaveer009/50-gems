@@ -19,6 +19,7 @@ else:
 
 from gems.bar_store import BarStore
 from gems.bars import Bar
+from gems.one_collector import collecting, only_one
 from tests.test_risk_engine import at
 from tests.test_upstox_feed import KEY, message
 
@@ -159,6 +160,20 @@ class Day(unittest.TestCase):
                 code, text = self.run_day("2027-01-04T09:00:00+05:30", connect=never)
                 self.assertEqual((code, self.calls), (2, []))
                 self.assertIn("watch.txt", text)
+
+    def test_a_bad_share_list_is_notified(self):
+        (self.folder / "watch.txt").write_text("a typo", encoding="utf-8")
+        code, _ = self.run_day("2027-01-04T09:00:00+05:30")
+        self.assertEqual((code, len(self.alerts)), (2, 1))
+        self.assertIn("watch.txt", self.alerts[0])
+
+    def test_a_second_collector_stops_at_once(self):
+        with only_one(self.folder):
+            code, text = self.run_day("2027-01-04T09:00:00+05:30")
+        self.assertEqual((code, self.calls), (1, []))
+        self.assertIn("already running", text)
+        self.assertEqual(self.run_day("2027-01-04T09:00:00+05:30")[0], 0)  # free again afterwards
+        self.assertFalse(collecting(self.folder))
 
     def test_a_missing_key_stops_before_any_waiting(self):
         def no_key():

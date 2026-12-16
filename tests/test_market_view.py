@@ -173,6 +173,34 @@ class Page(Saved):
         self.assertFalse(app.exception)
         self.assertTrue(any("SAMPLE · 15 min" in m.value for m in app.markdown))
 
+    def test_clean_days_are_counted_for_the_watch_list(self):
+        from gems.collection_report import expected_starts
+
+        for day, symbols in (("2027-01-04", ("SAMPLE", "GONE")), ("2027-01-05", ("SAMPLE",))):
+            for start in expected_starts(at(f"{day}T10:00:00+05:30").date(), LIMITS):
+                self.save(*[Bar(s, start, *[Decimal(100)] * 4, volume=1) for s in symbols])
+        (self.folder / "watch.txt").write_text("SAMPLE=NSE_EQ|MADEUP000001\n", encoding="utf-8")
+        app = self.open_market()
+        self.assertTrue(any("2 of 10" in m.value for m in app.markdown))
+
+    def test_an_older_day_stays_chosen_when_a_new_day_starts(self):
+        self.save(bar("09:15"), bar("09:15", day="2027-01-05"))
+        app = self.open_market()
+        app.selectbox[0].select_index(1).run()
+        self.save(bar("09:15", day="2027-01-06"))
+        app.run()
+        self.assertEqual(f"{app.selectbox[0].value}", "2027-01-04")
+        app.selectbox[0].select_index(0).run()  # back on the newest: it follows again
+        self.save(bar("09:15", day="2027-01-07"))
+        app.run()
+        self.assertEqual(f"{app.selectbox[0].value}", "2027-01-07")
+
+    def test_it_says_when_there_are_too_few_candles_for_an_average(self):
+        self.save(bar("09:15"), bar("09:20"))
+        app = self.open_market()
+        app.radio(key="frame").set_value("1 hour").run()
+        self.assertTrue(any("No moving averages here" in c.value for c in app.caption))
+
 
 if __name__ == "__main__":
     unittest.main()

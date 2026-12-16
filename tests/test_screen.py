@@ -138,6 +138,13 @@ class Chart(unittest.TestCase):
             {"time": wall(clock), "value": value}
             for clock, value in (("10:20", 100.9), ("10:25", 100.9), ("10:30", 102.1), ("10:35", 103.3))])
 
+    def test_a_candle_that_did_not_move_is_grey(self):
+        candles = chart_payload(Demo("Price reaches the target").chart())["candles"]
+        flat = [c for c in candles if "open" in c and c["close"] == c["open"]]
+        self.assertTrue(flat)
+        self.assertTrue(all(c["color"] == c["wickColor"] == "#898781" for c in flat))
+        self.assertFalse(any("color" in c for c in candles if "open" in c and c not in flat))
+
     def test_the_gain_and_risk_areas_start_at_the_idea(self):
         drawn = chart_payload(Demo("Price reaches the target").chart())
         self.assertEqual((drawn["buy"], drawn["gain"][0]), (100.9, {"time": wall("10:25"), "value": 103.3}))
@@ -206,6 +213,13 @@ class Screen(unittest.TestCase):
         app.selectbox[0].select("Blocked: price data is old").run()
         self.assertIn("stale", app.error[0].value)
         self.assertFalse(app.exception)
+
+        app.selectbox[0].select("Price falls to the stop").run()
+        app.button(key="next").click().run()
+        app.radio(key="page").set_value("Market").run()
+        app.radio(key="page").set_value("Practice").run()
+        self.assertEqual((app.selectbox[0].value, app.info[0].value),
+                         ("Price falls to the stop", "Holding 198 shares."))
 
 
 if __name__ == "__main__":
