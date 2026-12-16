@@ -22,8 +22,9 @@ from gems.bars import INDIA
 from gems.collect_day import read_watch
 from gems.kill_switch import data_folder
 from gems.risk_limits import RiskLimits, load_limits
+from gems.upstox_connect import named_fetch
 from gems.upstox_holidays import HOLIDAYS_URL, UPSTOX, parse_holidays
-from gems.upstox_prices import AuthError, PriceError, http_fetch, load_token
+from gems.upstox_prices import AuthError, PriceError, load_token
 from gems.upstox_proto import MarketDataFeed_pb2 as proto
 
 LISTEN_FOR = timedelta(seconds=15)
@@ -112,7 +113,7 @@ def main(arguments: list[str], folder: Path | None = None,
         print("This takes no words.")
         return 2
     folder = folder or data_folder()
-    connect = connect or (lambda: http_fetch(load_token(), base_url=UPSTOX))
+    connect = connect or (lambda: named_fetch(load_token(), base_url=UPSTOX))
     open_socket = open_socket or upstox_feed.websocket_connect
     try:
         names = upstox_feed.parse_shares(read_watch(folder / "watch.txt"))
