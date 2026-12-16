@@ -1,7 +1,7 @@
 """What the Market page shows about the prices collected on this computer. It only reads."""
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -23,6 +23,39 @@ class Day:
     until: datetime  # when the newest saved bar ended
     expected: int  # bars a complete day has
     missing: int
+
+
+def combine(bars: list[Bar], times: list[datetime], minutes: int) -> tuple[list[Bar], list[datetime]]:
+    """5-minute bars added up into longer candles, counted from the day's first wanted bar.
+
+    A candle with a bar missing inside it is left out. Only the newest may still be building.
+    """
+    if minutes == 5 or not times:
+        return bars, times
+    opened, step = times[0], timedelta(minutes=minutes)
+    start_of = lambda moment: opened + (moment - opened) // step * step
+    have = {bar.start: bar for bar in bars}
+    groups: dict[datetime, list[datetime]] = {}
+    for moment in times:
+        groups.setdefault(start_of(moment), []).append(moment)
+    candles = []
+    for start, wanted in groups.items():
+        if all(moment in have for moment in wanted):
+            parts = [have[moment] for moment in wanted]
+            candles.append(Bar(parts[0].symbol, start, parts[0].open, max(p.high for p in parts),
+                               min(p.low for p in parts), parts[-1].close, sum(p.volume for p in parts)))
+    return candles, list(groups)
+
+
+def average(candles: list[Bar], times: list[datetime], length: int) -> list[tuple[datetime, Decimal]]:
+    """The mean close of the last `length` candles, only where none of them is missing."""
+    have = {candle.start: candle.close for candle in candles}
+    points = []
+    for end in range(length, len(times) + 1):
+        window = times[end - length:end]
+        if all(moment in have for moment in window):
+            points.append((window[-1], sum(have[moment] for moment in window) / length))
+    return points
 
 
 class Collected:

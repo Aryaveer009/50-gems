@@ -16,7 +16,7 @@ from gems.chart import FELL, HEIGHT, ROSE, market_chart, price_chart
 from gems.collection_report import CLEAN_DAYS_NEEDED
 from gems.demo import STORIES, Demo
 from gems.kill_switch import data_folder, default_switch
-from gems.market_view import collected
+from gems.market_view import average, collected, combine
 from gems.risk_limits import load_limits
 
 STYLE = f"""
@@ -46,6 +46,10 @@ STYLE = f"""
 .step time {{color:#868b98; font-variant-numeric:tabular-nums; min-width:72px;}}
 </style>
 """
+
+
+FRAMES = {"5 min": 5, "15 min": 15, "1 hour": 60}
+AVERAGES = (9, 20)  # candles
 
 
 def rupees(value) -> str:
@@ -174,10 +178,10 @@ def practice_page() -> None:
         ])
 
 
-def ticker(name: str, last, change, change_pct, items: list[tuple]) -> None:
+def ticker(name: str, last, change, change_pct, items: list[tuple], frame: str = "5 min") -> None:
     text, colour = signed(change)
     extra = "".join(f'<span class="item">{escape(label)}<b>{escape(value)}</b></span>' for label, value in items)
-    st.markdown(f'<div class="ticker"><span class="name">{escape(name)} · 5 min</span>'
+    st.markdown(f'<div class="ticker"><span class="name">{escape(name)} · {escape(frame)}</span>'
                 f'<span class="last">{last:,.2f}</span>'
                 f'<span class="{colour}">{text} ({change_pct:+.2f}%)</span>{extra}</div>',
                 unsafe_allow_html=True)
@@ -194,16 +198,35 @@ def market_page() -> None:
     limits = load_limits()
     st.caption("Prices collected from Upstox on this computer, for your private use only. "
                "Do not share them.")
-    a, b = st.columns(2)
-    symbol = a.selectbox("Share", found.symbols)
-    day = b.selectbox("Day", found.days(symbol), format_func=lambda d: f"{d:%a %d %b %Y}")
-    seen = found.day(symbol, day, limits)
-    ticker(symbol, seen.last, seen.change, seen.change_pct,
-           [("High", f"{seen.high:,.2f}"), ("Low", f"{seen.low:,.2f}"), ("Up to", f"{seen.until:%H:%M}")])
+    frame_col, day_col, lines_col = st.columns([2, 2, 1.4], vertical_alignment="bottom")
+    frame = frame_col.radio("Candles", list(FRAMES), horizontal=True, key="frame")
+    everything = sorted({d for s in found.symbols for d in found.days(s)}, reverse=True)
+    day = day_col.selectbox("Day", everything, format_func=lambda d: f"{d:%a %d %b %Y}")
+    averages = lines_col.checkbox("Moving averages", value=True, key="averages")
+
     left, right = st.columns([3.1, 1.15], gap="medium")
+    shares = [s for s in found.symbols if day in found.days(s)]
+    today = {s: found.day(s, day, limits) for s in shares}
+
+    def watch_line(s: str) -> str:
+        arrow = "▲" if today[s].change > 0 else "▼" if today[s].change < 0 else "•"
+        return f"**{s}**  {today[s].last:,.2f}  {arrow} {today[s].change_pct:+.2f}%"
+
+    with right:
+        symbol = st.radio("Watchlist", shares, format_func=watch_line, key="share")
+    seen = today[symbol]
+    minutes = FRAMES[frame]
+    candles, times = combine(seen.bars, seen.times, minutes)
+    lines = [(f"MA {n}", average(candles, times, n)) for n in AVERAGES] if averages else []
     with left:
-        st.iframe(market_chart(symbol, seen.bars, seen.times), height=HEIGHT)
-        st.caption("A gap in the chart is a 5-minute bar that was not saved. Nothing is filled in.")
+        ticker(symbol, seen.last, seen.change, seen.change_pct,
+               [("High", f"{seen.high:,.2f}"), ("Low", f"{seen.low:,.2f}"),
+                ("Up to", f"{seen.until:%H:%M}")], frame)
+        st.iframe(market_chart(symbol, candles, times, minutes, lines), height=HEIGHT)
+        note = "A gap in the chart is a candle that was not fully saved. Nothing is filled in."
+        if averages:
+            note += f" Moving averages: white is {AVERAGES[0]} candles, purple is {AVERAGES[1]}."
+        st.caption(note)
     with right:
         saved = seen.expected - seen.missing
         card("This day", [("Bars saved", f"{saved} of {seen.expected}", ""),
@@ -213,7 +236,8 @@ def market_page() -> None:
         st.progress(min(clean / CLEAN_DAYS_NEEDED, 1.0))
 
 
-page = st.radio("View", ["Practice", "Market"], horizontal=True, label_visibility="collapsed")
+page = st.radio("View", ["Practice", "Market"], horizontal=True, label_visibility="collapsed",
+                key="page")
 if page == "Market":
     market_page()
 else:

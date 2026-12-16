@@ -389,3 +389,10 @@ The made-up full day gave the same results as before.
   346 tests pass on a Mac.
 - Upstox prices are for private use: the screen opens only on this computer and says not to share.
 - Not done: it shows finished 5-minute bars, not every price as it happens.
+
+## 16 December 2026, watchlist, longer candles and moving averages
+- Done: the Market page has a watchlist with each share's price and change, 5 minute, 15 minute and
+  1 hour candles, and 9 and 20 candle moving averages that can be switched off. Longer candles are
+  added up from saved 5-minute bars; one with a bar missing is left as a gap, and an average is drawn
+  only where every candle it needs was saved. 353 tests pass on a Mac. Made-up prices only.
+- Next: see it with real prices before adding more to the screen.

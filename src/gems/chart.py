@@ -125,6 +125,8 @@ P.lines.forEach(line => candles.createPriceLine(
   {price: line.price, title: line.title, color: line.color, lineWidth: 1, lineStyle: 2,
    axisLabelVisible: true}));
 L.createSeriesMarkers(candles, P.markers);
+(P.overlays || []).forEach(line => chart.addSeries(L.LineSeries, {color: line.color, lineWidth: 2,
+  priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false}).setData(line.points));
 // Fit everything in now, and again whenever the chart changes size.
 new ResizeObserver(() => chart.timeScale().fitContent()).observe(document.getElementById("box"));
 
@@ -142,11 +144,19 @@ chart.subscribeCrosshairMove(move => {
 """
 
 
-def market_payload(symbol: str, bars: list, times: list) -> dict:
+AVERAGE_COLOURS = [ENTRY, TRADE]  # told apart from the candles also with colour blindness
+
+
+def market_payload(symbol: str, bars: list, times: list, minutes: int = 5, lines=()) -> dict:
     """Collected bars for one share. A wanted time with no bar stays empty."""
     have = {bar.start: bar for bar in bars}
     return {
-        "label": f"{symbol}  5 min",
+        "label": f"{symbol}  {minutes} min",
+        "overlays": [
+            {"name": name, "color": AVERAGE_COLOURS[i % len(AVERAGE_COLOURS)],
+             "points": [{"time": clock_seconds(t), "value": float(v)} for t, v in points]}
+            for i, (name, points) in enumerate(lines)
+        ],
         "candles": [
             _candle(moment, b.open, b.high, b.low, b.close) if (b := have.get(moment))
             else {"time": clock_seconds(moment)}
@@ -171,6 +181,6 @@ def price_chart(data: dict) -> str:
     return _page(chart_payload(data))
 
 
-def market_chart(symbol: str, bars: list, times: list) -> str:
+def market_chart(symbol: str, bars: list, times: list, minutes: int = 5, lines=()) -> str:
     """The same chart for collected prices."""
-    return _page(market_payload(symbol, bars, times))
+    return _page(market_payload(symbol, bars, times, minutes, lines))
