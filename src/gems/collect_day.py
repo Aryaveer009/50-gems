@@ -32,8 +32,9 @@ from gems.bars import INDIA
 from gems.kill_switch import data_folder
 from gems.one_collector import only_one
 from gems.risk_limits import load_limits
+from gems.upstox_connect import named_fetch
 from gems.upstox_holidays import HOLIDAYS_URL, UPSTOX, parse_holidays
-from gems.upstox_prices import AuthError, PriceError, http_fetch, load_token
+from gems.upstox_prices import AuthError, PriceError, load_token
 
 BEFORE_OPEN = timedelta(minutes=5)  # start listening this long before the market opens
 AFTER_SELL_TIME = timedelta(minutes=10)  # the last bar needed ends 5 minutes after the sell time
@@ -218,7 +219,7 @@ def _day(watch, folder, day, clock, sleep, collect, check, report, connect, keep
     opens, stops = times(day)
     check = check or (lambda shares: bar_check.main(shares, prices))
     report = report or (lambda symbols: collection_report.main(symbols, prices))
-    connect = connect or (lambda: http_fetch(load_token(), base_url=UPSTOX))
+    connect = connect or (lambda: named_fetch(load_token(), base_url=UPSTOX))
     closed_days = closed_days or (lambda fetch: parse_holidays(fetch(HOLIDAYS_URL))[0])
 
     def watched_collect(shares, fetch, should_stop):

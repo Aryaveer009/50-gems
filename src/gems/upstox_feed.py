@@ -35,7 +35,8 @@ from gems.bars import INDIA, Bar
 from gems.kill_switch import data_folder
 from gems.price_feed import PriceFeed, Tick
 from gems.risk_limits import RiskLimits, load_limits
-from gems.upstox_prices import AuthError, PriceError, http_fetch, load_token
+from gems.upstox_connect import named_fetch
+from gems.upstox_prices import AuthError, PriceError, load_token
 from gems.upstox_proto import MarketDataFeed_pb2 as proto
 
 AUTHORIZE_BASE = "https://api.upstox.com/v3/feed"
@@ -224,7 +225,7 @@ def main(arguments: list[str]) -> int:
         print(f'{error}\nUse: upstox_feed.py "NAME=NSE_EQ|CODE" ...  (keep the quotes)')
         return 2
     try:
-        fetch = http_fetch(load_token(), base_url=AUTHORIZE_BASE)
+        fetch = named_fetch(load_token(), base_url=AUTHORIZE_BASE)
         print(f"Collecting {len(names)} shares. Read-only. Stop with Ctrl+C.")
         run_feed(lambda: authorized_url(fetch), websocket_connect,
                  Collector(BarStore(data_folder() / "prices.db"), load_limits()), names,
