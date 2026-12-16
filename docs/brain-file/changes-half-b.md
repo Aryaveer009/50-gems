@@ -3,6 +3,7 @@
 Only Half B writes here. Newest first.
 
 ## 16 December 2026
+- Watchlist, 15 minute and 1 hour candles and moving averages on the Market page (pull request 28).
 - A Market page that charts the collected prices, added to pull request 28.
 - A better practice screen with TradingView's chart library (pull request 28, merge after 24). Please look: a third-party library file is added with its licence, and `.streamlit/config.toml` gets a dark theme.
 - Practice trading now waits 3 seconds for a bar's last prices, so a slightly late price still counts (pull request 27). Please review; it can go in any order.
