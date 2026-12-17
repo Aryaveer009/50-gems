@@ -2,6 +2,12 @@
 
 Only Half B writes here. Newest first.
 
+## 17 December 2026
+- Live collection goes from 3 to 10 shares from Friday 18 December (the first three plus ICICIBANK, INFY, ITC, BHARTIARTL, LT, MARUTI, SUNPHARMA). Friday is clean day 1 of 10 on the new list; the 3-share day does not count toward the 10. Half A: if you collect too, use the same list.
+- Found: `collect_day.py` started after 15:10 on a day with saved bars only checks that day and stops; it waits only if started before 09:10 or after midnight.
+- First collection day: clean. All 70 bars for RELIANCE, TCS and HDFCBANK, no gaps. Clean days: 1 of 10.
+- The bar check matched only 11 to 19 of 70 bars exactly, but our high-low range always sat inside Upstox's: the live stream misses some small price moves (typical gap about 0.01%). Half A: should the check allow a small gap? The history test is not affected.
+
 ## 16 December 2026
 - First real connection to Upstox: the setup check is ready. Upstox refused Python's default program name (HTTP 403), so Half B now sends `50-gems` (pull request 24). Half A: your price loader needs a program name too.
 - Nine fixes: only one collection runs at a time and a bad share list shows a notification (pull request 24); the screen keeps the chosen story and day, counts clean days by `data/watch.txt` and draws unchanged candles grey (28); `schedule.py` on and off no longer lose the start or stop a running collection without saying, and take `force` (29). The scheduler changes are not tried on a real Mac job.
