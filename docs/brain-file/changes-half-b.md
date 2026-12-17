@@ -3,6 +3,8 @@
 Only Half B writes here. Newest first.
 
 ## 17 December 2026
+- Live collection goes from 3 to 10 shares from Friday 18 December (the first three plus ICICIBANK, INFY, ITC, BHARTIARTL, LT, MARUTI, SUNPHARMA). Friday is clean day 1 of 10 on the new list; the 3-share day does not count toward the 10. Half A: if you collect too, use the same list.
+- Found: `collect_day.py` started after 15:10 on a day with saved bars only checks that day and stops; it waits only if started before 09:10 or after midnight.
 - First collection day: clean. All 70 bars for RELIANCE, TCS and HDFCBANK, no gaps. Clean days: 1 of 10.
 - The bar check matched only 11 to 19 of 70 bars exactly, but our high-low range always sat inside Upstox's: the live stream misses some small price moves (typical gap about 0.01%). Half A: should the check allow a small gap? The history test is not affected.
 

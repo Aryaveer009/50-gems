@@ -436,4 +436,14 @@ The made-up full day gave the same results as before.
 - Not done / for both of us: decide whether the check should stay exact or allow a small gap. The
   history test uses Upstox's own history, so this does not touch it.
 - Not known: whether the Mac notification at the end of the day showed on screen.
+- Decided: from Friday 18 December the live list is **10 shares**, not 3: RELIANCE, TCS, HDFCBANK,
+  ICICIBANK, INFY, ITC, BHARTIARTL, LT, MARUTI and SUNPHARMA (codes read from Upstox's public NSE list;
+  `check_setup.py` found a price for 10 of 10). A clean day needs every share on the list to have all 70
+  bars, so the 3-share day does not count toward the 10: **Friday 18 December is clean day 1 of 10** on the
+  new list. We stay on these 10 for the 10 days and widen later only with a reason, because each widening
+  restarts the count.
+- Not known: how many shares Upstox's live feed allows at once. Friday will show part of it.
+- Found: if `collect_day.py` is started after 15:10 on a day that already has saved bars, it does not wait
+  for the next day: it only checks that day and stops. It waits when started before 09:10 or after midnight.
+  Not changed.
 - Next: more collection days (Friday 18 December). The morning start is still switched off.
