@@ -423,3 +423,17 @@ The made-up full day gave the same results as before.
   every request. 374 tests pass on a Mac.
 - For Half A: `http_fetch` in the price loader sends no program name, so a history download will be
   refused the same way. Its message also calls every 403 a refused key.
+
+## 17 December 2026, first collection day
+- Done: the first real collection day. `collect_day.py` was started the evening before and stopped by
+  itself after the 15:00 bar. RELIANCE, TCS and HDFCBANK each have all 70 bars from 09:15 to 15:00 and
+  no gaps. The collector's own count says **clean days: 1 of the 10 needed**. 400 tests pass on a Mac.
+- Bar check against Upstox's own candles: only 11, 19 and 18 of 70 bars matched exactly, because the
+  check wants every open, high, low and close identical. Every bar is there at the right time, and for
+  every share our high-low range sat inside Upstox's in 70 of 70 bars: our high is never above theirs and
+  our low never below, so the live stream misses some price moves. The typical gap is about 0.01%; the
+  largest about 0.3% (one open, one high). Not changed.
+- Not done / for both of us: decide whether the check should stay exact or allow a small gap. The
+  history test uses Upstox's own history, so this does not touch it.
+- Not known: whether the Mac notification at the end of the day showed on screen.
+- Next: more collection days (Friday 18 December). The morning start is still switched off.
