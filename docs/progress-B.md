@@ -442,7 +442,8 @@ The made-up full day gave the same results as before.
   bars, so the 3-share day does not count toward the 10: **Friday 18 December is clean day 1 of 10** on the
   new list. We stay on these 10 for the 10 days and widen later only with a reason, because each widening
   restarts the count.
-- Not known: how many shares Upstox's live feed allows at once. Friday will show part of it.
+- Not tried: how our collector copes with 10 shares. Upstox's pages say the light price stream we use takes
+  up to 5,000 shares, so 10 is far inside the limit. Friday will show it.
 - Found: if `collect_day.py` is started after 15:10 on a day that already has saved bars, it does not wait
   for the next day: it only checks that day and stops. It waits when started before 09:10 or after midnight.
   Not changed.
