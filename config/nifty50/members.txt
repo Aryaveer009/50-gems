@@ -1,0 +1,28 @@
+# NIFTY 50 members as on each date, for the history test (docs/history-test-rules.md).
+# Written 17 December 2026 by Half A. Half B: please check this file by eye before it is used.
+#
+# Where each part comes from:
+#  - The 11 swaps below: read by hand from NSE Indices press releases (file names in the notes on each line).
+#  - The START list (members on 1 January 2022): NOT from an official file. It was written from memory, then
+#    cross-checked: applying all 11 official swaps to it gives 50 members on every date, and the final list
+#    equals the current NIFTY 50 list on Wikipedia, name for name. The Dec 2021 release (ind_prs08122021.pdf)
+#    shows no NIFTY 50 change effective 31 Dec 2021. If you can find an official list for 1 Jan 2022, compare it.
+#  - The same company counts as one share under its new name (ZOMATO is now ETERNAL, LTIM is now LTM,
+#    TATAMOTORS is now TMPV).
+#
+# Format:  START <symbols>   then   EFFECTIVE yyyy-mm-dd OUT <symbol> IN <symbol>
+#
+
+START ADANIPORTS ASIANPAINT AXISBANK BAJAJ-AUTO BAJFINANCE BAJAJFINSV BPCL BHARTIARTL BRITANNIA CIPLA COALINDIA DIVISLAB DRREDDY EICHERMOT GRASIM HCLTECH HDFCBANK HDFCLIFE HEROMOTOCO HINDALCO HINDUNILVR HDFC ICICIBANK ITC IOC INDUSINDBK INFY JSWSTEEL KOTAKBANK LT M&M MARUTI NTPC NESTLEIND ONGC POWERGRID RELIANCE SBILIFE SHREECEM SBIN SUNPHARMA TCS TATACONSUM TATAMOTORS TATASTEEL TECHM TITAN UPL ULTRACEMCO WIPRO
+
+EFFECTIVE 2022-03-31 OUT IOC          IN APOLLOHOSP   # ind_prs24022022_1.pdf (read)
+EFFECTIVE 2022-09-30 OUT SHREECEM     IN ADANIENT     # ind_prs01092022.pdf (read)
+EFFECTIVE 2023-07-13 OUT HDFC         IN LTIM         # ind_prs04072023.pdf (read; HDFC merged into HDFC Bank)
+EFFECTIVE 2024-03-28 OUT UPL          IN SHRIRAMFIN   # ind_prs28022024.pdf (read)
+EFFECTIVE 2024-09-30 OUT DIVISLAB     IN BEL          # ind_prs23082024.pdf (read)
+EFFECTIVE 2024-09-30 OUT LTIM         IN TRENT        # ind_prs23082024.pdf (read)
+EFFECTIVE 2025-03-28 OUT BPCL         IN JIOFIN       # ind_prs21022025.pdf (read)
+EFFECTIVE 2025-03-28 OUT BRITANNIA    IN ZOMATO       # ind_prs21022025.pdf (read; Zomato later renamed Eternal, same company)
+EFFECTIVE 2025-09-30 OUT HEROMOTOCO   IN INDIGO       # ind_prs22082025.pdf (read)
+EFFECTIVE 2025-09-30 OUT INDUSINDBK   IN MAXHEALTH    # ind_prs22082025.pdf (read)
+EFFECTIVE 2026-09-30 OUT WIPRO        IN BSE          # ind_prs10082026.pdf (read)
