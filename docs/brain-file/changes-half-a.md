@@ -6,6 +6,7 @@ Only Half A writes here. Newest first. One short entry for each piece of work:
     - What changed, the pull request, and anything Half B needs to do.
 
 ## 17 December 2026
+- Command that checks the downloaded history and runs the history test once (`run_history_test.py`, pull request 35): `check` shows gaps and price jumps and no result; `run` refuses until `check` was run and the code matches the commit ID, and refuses a second run unless a real bug is named. Sectors for the sector limit are in `config/nifty50/sectors.txt`: Half B, please check by eye.
 - History download command (pull request 31): `download_history.py` refuses to run until the commit ID in the rules is filled in, and writes a report of days left out and big price jumps.
 - Draft design for up to 5 agents (pull request 33, `docs/agents-design.md`): half B to say yes or no to the cap of 5.
 - NIFTY 50 members on each date for 2022 to 2026 and their Upstox codes, in `config/nifty50/`. Half B: please check them. The list for 1 January 2022 is cross-checked, not from an official file.
