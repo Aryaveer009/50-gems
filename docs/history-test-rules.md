@@ -5,6 +5,11 @@ Do not download the 5-minute history until this is approved.
 
 **Already seen:** while checking the NSE tools, one month of RELIANCE daily prices
 (12 November to 11 December 2026) and one live quote were fetched. No rule was tested on them.
+Before the 5-minute history download, a few small real checks of Upstox 5-minute prices were made, nothing
+saved, no rule or result looked at. None covered 1 January 2024 to 30 November 2026:
+- RELIANCE, 14 and 15 December 2026 (after the judged dates): to check the reply format.
+- LTIM, ETERNAL, TATAMOTORS (TMPV) and HDFC Ltd, 3 and 4 January 2022: do renamed shares return old prices.
+- TATASTEEL, 1 to 12 July 2022: is a split adjusted.
 
 ## 1. The question
 
@@ -21,7 +26,12 @@ Does 50 GEMS, exactly as coded, make money after costs on Indian shares it has n
 
 ## 3. Shares and dates
 
-- **Shares:** NIFTY 50 members **as they were on each date**, not today's list.
+- **Shares:** NIFTY 50 members **as they were on each date**, not today's list. The lists are in
+  `config/nifty50/`. A swap takes effect from the **open** of its EFFECTIVE date (NSE: "effective from 31 March
+  2022 (close of 30 March 2022)"), so the old member counts up to the previous trading day's close.
+- **HDFC Ltd** (a member until 12 July 2023) has no history at Upstox because it was delisted. It is not
+  replaced by another share and nothing is made up. Until 13 July 2023 the test runs on the 49 other members, and
+  the report says so.
 - **Prices:** 5-minute bars, adjusted for splits and bonuses.
 - **Learning only:** 2022 and 2023.
 - **Judged:** 1 January 2024 to 30 November 2026.

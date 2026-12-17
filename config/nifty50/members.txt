@@ -11,6 +11,11 @@
 #    TATAMOTORS is now TMPV).
 #
 # Format:  START <symbols>   then   EFFECTIVE yyyy-mm-dd OUT <symbol> IN <symbol>
+# Meaning of EFFECTIVE: the new member counts from that day's OPEN; the old member counts up to the close of
+# the previous trading day (NSE writes "effective from 31 March 2022 (close of 30 March 2022)"). The test uses
+# this meaning everywhere.
+# The 30 September 2026 swap (BSE in, WIPRO out) is from ind_prs10082026.pdf, which I opened and read myself:
+# it names Wipro as excluded and BSE as included, effective 30 September 2026 (close of 29 September 2026).
 #
 
 START ADANIPORTS ASIANPAINT AXISBANK BAJAJ-AUTO BAJFINANCE BAJAJFINSV BPCL BHARTIARTL BRITANNIA CIPLA COALINDIA DIVISLAB DRREDDY EICHERMOT GRASIM HCLTECH HDFCBANK HDFCLIFE HEROMOTOCO HINDALCO HINDUNILVR HDFC ICICIBANK ITC IOC INDUSINDBK INFY JSWSTEEL KOTAKBANK LT M&M MARUTI NTPC NESTLEIND ONGC POWERGRID RELIANCE SBILIFE SHREECEM SBIN SUNPHARMA TCS TATACONSUM TATAMOTORS TATASTEEL TECHM TITAN UPL ULTRACEMCO WIPRO
