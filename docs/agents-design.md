@@ -27,6 +27,9 @@ position size and every risk limit.
 
 ## How they decide
 With one agent there is no discussion yet; rounds 1 and 2 begin when a second agent joins.
+
+**With one agent, its vote can only stop an idea.** The strategy makes the ideas; the analyst may say no to one
+and can never create or change one. Whether "abstain" also stops an idea is settled in the deciding rule.
 1. Code builds the one-page summary: share, signal, recent bars, costs, what the history test says.
 2. **Round 1, alone.** Each agent answers without seeing the others (so they do not just copy each other).
 3. **Round 2.** Each reads the others' answers and may change its vote, and must say why.
@@ -57,6 +60,11 @@ One row per agent, per round, per idea:
 As in the proposal: compare ideas an agent was for with ideas it was against, in R after costs, over at
 least 200 ideas. No judgement before that. An agent that shows no help is removed. A new agent joins only
 when we can say what it adds that the others do not.
+
+- **Every idea is followed on paper, taken or not**, to the same stop, target and time limit, with no order placed.
+  Without this the ideas voted against would never have a result and the two groups could not be compared.
+- **Only ideas from live paper days count towards the 200.** Replays of old history do not count: an AI model may
+  already know how those days went.
 
 ## To settle before any agent sees a price
 - Whether sending Upstox prices to an outside AI counts as sharing them. Without a clear yes, nothing is sent.
