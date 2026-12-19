@@ -448,3 +448,18 @@ The made-up full day gave the same results as before.
   for the next day: it only checks that day and stops. It waits when started before 09:10 or after midnight.
   Not changed.
 - Next: more collection days (Friday 18 December). The morning start is still switched off.
+
+## 18 December 2026, first day on 10 shares: not a clean day
+
+- Started the collector at 01:48; it waited for 09:10 and began on time. All 10 shares came in together from
+  09:15 with no share missing (8 bars each at 09:55). So 10 shares at once works.
+- It stopped at 11:25. The collector was running in a Terminal tab inside the Claude app, and the app
+  relaunched at 11:25, which closed the tab. The Mac did not sleep and stayed on power. Each share has 26 of 70
+  bars (09:15 to 11:20). The 44 later bars cannot be recovered, because the collector only records live.
+- Result: not a clean day. Clean days on the 10-share list: **0 of 10**. Thursday's 3-share day still does not count for it.
+- Decided: keep the 10 shares. A lost day does not reset anything, because the plan does not say the 10 days must be in a row
+  (still an open question).
+- Fix, no code change: start the collector from the Mac's own Terminal app (not from inside Claude), plugged in,
+  lid open, before 09:10, and do not restart or update the Claude app between 09:00 and 15:10. The morning
+  start (`schedule.py on`) would also avoid this, because it does not depend on the app; still switched off.
+- Next: Monday 21 December (markets are shut at the weekend).
