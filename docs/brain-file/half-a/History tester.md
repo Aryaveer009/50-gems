@@ -17,4 +17,4 @@ Replays past 5-minute bars through the **real** strategy, risk engine and order 
 - On 750 made-up days of random prices it averaged -0.016 R before costs (standard error 0.018). Not a result about any real share. [docs]
 - Days with missing bars: a share missing any bar from 09:15 to the one starting 15:00 (70 bars) is left out for that day. The 2022 days have 75 bars, 2026 days 77. [docs]
 - The run is judged once on 1 January 2024 to 30 November 2026, slippage 0.05% (also shown at 0.10%). No rule or setting change after the data is fetched. [docs]
-- Tests: 20 in `tests/test_history_test.py`, 15 more for the run command.
+- Tests: 20 in `tests/test_history_test.py`, 17 more for the run command.
