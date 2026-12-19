@@ -81,10 +81,11 @@ Results for single strategies, agents or shares are shown for information only. 
   that starts at 15:00, 70 a day), leave that share out for
   the whole day, and report how many were left out.
 - **Overnight price jumps** (a company split, or a real gap after news) leave nothing out, for any share. The
-  test never carries a price from one day to the next: each day's ideas and trades use only that day's bars, and
-  nothing is held overnight. So prices that Upstox did not adjust (not yet known for Tata Motors, October 2025)
-  cannot make or change a trade. Only the order of shares uses the day before, by money traded (price times
-  volume). The data check lists every jump.
+  test never carries a price from one day to the next: each day's buy signals, stops and targets use only that
+  day's bars, and nothing is held overnight. So a jump, including one Upstox did not adjust (not yet known for
+  Tata Motors, October 2025), cannot create or remove a buy signal. It can still change which trade is taken:
+  shares are ordered by the money traded the day before (price times volume), and that order decides which goes
+  first when several ideas arrive together. The data check lists every jump.
 - Run once. A rerun is allowed only for a real bug, and the bug and both results are written down.
 - **If it fails:** stop. No new versions on these dates. Real money stays off.
 - **If it passes:** it only earns practice trading. It does not allow real money.

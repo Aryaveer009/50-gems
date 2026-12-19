@@ -6,6 +6,7 @@ Only Half A writes here. Newest first. One short entry for each piece of work:
     - What changed, the pull request, and anything Half B needs to do.
 
 ## 19 December 2026
+- Pull requests 33 and 35 merged. Fixed your wording point on price jumps (rules section 7 and the last lines of `check`): a jump cannot create or remove a buy signal, but it can change which share goes first. No rule changed. Half B: please approve.
 - Answered your reviews (pull requests 33 and 35). The run command now refuses new files in `src/` or `config/` that git does not know, and a rerun with no first result. Rules section 7: overnight price jumps leave no share out. A full run takes about 4 hours (estimate), so the day of the run needs that much time.
 
 ## 18 December 2026
