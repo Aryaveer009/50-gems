@@ -4,10 +4,14 @@ import io
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from dataclasses import replace
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 from gems.bar_store import BarStore
+from gems.history_test import run, upstox_intraday_costs
+from gems.risk_limits import load_limits
 from gems.run_history_test import load_days, main, read_members, read_sectors, usable
 from tests.test_history_test import ENTRY, session
 
@@ -62,6 +66,21 @@ class Members(Setup):
 
     def test_sectors(self):
         self.assertEqual(read_sectors(self.lists / "sectors.txt")["CCC"], "three")
+
+
+class Jumps(unittest.TestCase):
+    def test_yesterdays_price_level_does_not_change_todays_trades(self):
+        """Why the rules leave no share out for an overnight price jump."""
+        def trades(factor):
+            yesterday = [replace(bar, open=bar.open * factor, high=bar.high * factor, low=bar.low * factor,
+                                 close=bar.close * factor) for bar in session(PRIOR, breakout=False)]
+            return run({PRIOR: {"AAA": yesterday}, TRADE: {"AAA": session(TRADE)}}, {"AAA": "one"},
+                       load_limits(), upstox_intraday_costs(Decimal("0.05")))
+
+        same = trades(1)
+        self.assertEqual(len(same), 1)
+        self.assertEqual(trades(5), same)
+        self.assertEqual(trades(Decimal("0.2")), same)
 
 
 class Loading(Setup):
@@ -131,6 +150,14 @@ class Command(Setup):
         self.assertIn("RERUN 2, for a real bug: the clock was wrong", out)
         self.assertEqual((self.folder / "history-2027-01-01-result.txt").read_text(), first)
         self.assertTrue((self.folder / "history-2027-01-01-result-rerun2.txt").exists())
+
+    def test_a_rerun_without_a_first_result_is_refused(self):
+        self.full()
+        self.go("check", str(self.database))
+        code, out = self.go("run", str(self.database), "--rerun-for-bug", "the clock was wrong")
+        self.assertEqual(code, 2)
+        self.assertIn("Run it once first", out)
+        self.assertEqual(list(self.folder.glob("*-result*.txt")), [])
 
     def test_a_missing_sector_stops_the_run(self):
         self.full()

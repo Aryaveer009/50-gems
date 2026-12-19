@@ -1,10 +1,11 @@
 # 50 GEMS: history test rules on Indian prices (Gate 1)
 
-**Status: approved by Half A and Half B.** Written 12 December 2026, last changed 16 December. It is for stage 2.
+**Status: approved by Half A and Half B.** Written 12 December 2026, last changed 19 December. It is for stage 2.
 Do not download the 5-minute history until this is approved.
 
 **Already seen:** while checking the NSE tools, one month of RELIANCE daily prices
 (12 November to 11 December 2026) and one live quote were fetched. No rule was tested on them.
+Those daily prices do overlap the last judged days (12 to 30 November 2026): daily prices, one share, no rule tested.
 Before the 5-minute history download, a few small real checks of Upstox 5-minute prices were made, nothing
 saved, no rule or result looked at. None covered 1 January 2024 to 30 November 2026:
 - RELIANCE, 14 and 15 December 2026 (after the judged dates): to check the reply format.
@@ -31,7 +32,7 @@ Does 50 GEMS, exactly as coded, make money after costs on Indian shares it has n
   2022 (close of 30 March 2022)"), so the old member counts up to the previous trading day's close.
 - **HDFC Ltd** (a member until 12 July 2023) has no history at Upstox because it was delisted. It is not
   replaced by another share and nothing is made up. Until 13 July 2023 the test runs on the 49 other members, and
-  the report says so.
+  the report says so. That is inside the learning years, so it does not touch the judged result.
 - **Prices:** 5-minute bars, adjusted for splits and bonuses.
 - **Learning only:** 2022 and 2023.
 - **Judged:** 1 January 2024 to 30 November 2026.
@@ -79,6 +80,11 @@ Results for single strategies, agents or shares are shown for information only. 
 - If a share is missing any 5-minute price bar between 09:15 and 15:05 (the bars that start from 09:15 up to the one
   that starts at 15:00, 70 a day), leave that share out for
   the whole day, and report how many were left out.
+- **Overnight price jumps** (a company split, or a real gap after news) leave nothing out, for any share. The
+  test never carries a price from one day to the next: each day's ideas and trades use only that day's bars, and
+  nothing is held overnight. So prices that Upstox did not adjust (not yet known for Tata Motors, October 2025)
+  cannot make or change a trade. Only the order of shares uses the day before, by money traded (price times
+  volume). The data check lists every jump.
 - Run once. A rerun is allowed only for a real bug, and the bug and both results are written down.
 - **If it fails:** stop. No new versions on these dates. Real money stays off.
 - **If it passes:** it only earns practice trading. It does not allow real money.

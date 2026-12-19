@@ -2,6 +2,7 @@
 
 import contextlib
 import io
+import subprocess
 import tempfile
 import unittest
 from datetime import date
@@ -110,6 +111,22 @@ class Gate(Setup):
 
     def test_a_filled_matching_commit_is_allowed(self):
         self.assertIsNone(dh.commit_gate(self.rules(FILLED), self.folder, git=lambda *a: 0))
+
+    def test_a_new_file_never_added_to_git_stops_it(self):
+        def git(*words):
+            done = subprocess.run(["git", "-C", str(self.folder), "-c", "user.name=t", "-c", "user.email=t@t",
+                                   *words], capture_output=True, text=True, check=True)
+            return done.stdout.strip()
+
+        git("init", "-q")
+        (self.folder / "src").mkdir()
+        (self.folder / "src" / "a.py").write_text("x = 1\n")
+        git("add", "src")
+        git("commit", "-q", "--no-gpg-sign", "-m", "one")
+        rules = self.rules(FILLED.replace("abc1234", git("rev-parse", "HEAD")))
+        self.assertIsNone(dh.commit_gate(rules, self.folder))
+        (self.folder / "src" / "new.py").write_text("y = 2\n")
+        self.assertIn("new file", dh.commit_gate(rules, self.folder))
 
     def test_the_real_rules_file_is_blocked_until_someone_fills_it_in(self):
         text = dh.RULES.read_text(encoding="utf-8")

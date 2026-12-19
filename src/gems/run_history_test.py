@@ -6,6 +6,8 @@
 `check` shows gaps and price jumps and no result. `run` refuses until `check` has been run and the code
 matches the commit ID written in the rules, and it refuses a second run unless a real bug is named.
 It never goes to the internet and it only reads the file.
+`run` takes about four hours. On a Mac start it with `caffeinate -i` in front and keep the Mac plugged in.
+If it is cut off before it writes a result, nothing was seen: start it again the same way.
 """
 
 import sys
@@ -112,7 +114,8 @@ def check_text(days, left_out, jumps, thin, never, members_on) -> str:
     lines += [f"    {x}" for x in left_out[:100]]
     if len(left_out) > 100:
         lines.append(f"    ... and {len(left_out) - 100} more")
-    lines += ["", "Look at the jumps and the thin days. Write down any rule for them BEFORE running the test."]
+    lines += ["", "Price jumps leave nothing out (rules, section 7): each day is traded on its own prices only.",
+              "Look at the thin days. Write down any new rule BEFORE running the test."]
     return "\n".join(lines) + "\n"
 
 
@@ -181,6 +184,10 @@ def main(arguments: list[str], *, gate: Callable[[], str | None] = commit_gate, 
             return 2
         if not check_file.exists():
             print(f"Not started: run `check` first and read {check_file.name}.")
+            return 2
+        if rerun and not result_file.exists():
+            print(f"Not started: there is no {result_file.name}, so there is nothing to rerun. Run it once first, "
+                  "without --rerun-for-bug.")
             return 2
         if result_file.exists() and not rerun:
             print(f"Not started: {result_file.name} exists. The test is judged once. A rerun is allowed only for a "

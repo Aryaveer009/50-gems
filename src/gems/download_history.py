@@ -69,7 +69,10 @@ def check_days(first: date, last: date) -> str | None:
 
 
 def _git(project: Path, *words: str) -> int:
-    return subprocess.run(["git", "-C", str(project), *words], capture_output=True, timeout=30).returncode
+    done = subprocess.run(["git", "-C", str(project), *words], capture_output=True, timeout=30)
+    if words[0] == "ls-files" and done.returncode == 0:
+        return 1 if done.stdout.strip() else 0  # listing anything is the "no"
+    return done.returncode
 
 
 def commit_gate(rules: Path = RULES, project: Path = PROJECT,
@@ -85,6 +88,9 @@ def commit_gate(rules: Path = RULES, project: Path = PROJECT,
         return f"commit {commit} is not in this project's history"
     if git(project, "diff", "--quiet", commit, "--", "src", "config") != 0:
         return f"src/ or config/ differ from commit {commit}: the rules say nothing may change after the commit ID is written"
+    # `git diff` does not see a new file that was never added to git.
+    if git(project, "ls-files", "--others", "--exclude-standard", "--", "src", "config") != 0:
+        return "src/ or config/ hold a new file that is not saved in git: remove it, or save it and write a new commit ID"
     return None
 
 
