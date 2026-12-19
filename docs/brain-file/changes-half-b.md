@@ -2,6 +2,10 @@
 
 Only Half B writes here. Newest first.
 
+## 18 December 2026
+- First day on 10 shares: all 10 came in together from 09:15, but the collector stopped at 11:25 (it ran inside the Claude app's Terminal tab and the app relaunched), so each share has 26 of 70 bars. Not a clean day. Clean days on the 10-share list: 0 of 10.
+- Decided: keep the 10 shares. A lost day does not reset the count (the plan does not say the days must be in a row; still open). Next try: Monday 21 December, started from the Mac's own Terminal app.
+
 ## 17 December 2026
 - Live collection goes from 3 to 10 shares from Friday 18 December (the first three plus ICICIBANK, INFY, ITC, BHARTIARTL, LT, MARUTI, SUNPHARMA). Friday is clean day 1 of 10 on the new list; the 3-share day does not count toward the 10. Half A: if you collect too, use the same list.
 - Found: `collect_day.py` started after 15:10 on a day with saved bars only checks that day and stops; it waits only if started before 09:10 or after midnight.
