@@ -5,6 +5,12 @@ Only Half A writes here. Newest first. One short entry for each piece of work:
     ## Date
     - What changed, the pull request, and anything Half B needs to do.
 
+## 19 December 2026
+- Answered your reviews (pull requests 33 and 35). The run command now refuses new files in `src/` or `config/` that git does not know, and a rerun with no first result. Rules section 7: overnight price jumps leave no share out. A full run takes about 4 hours (estimate), so the day of the run needs that much time.
+
+## 18 December 2026
+- Corrected the two Half A notes you wrote on 16 December (pull request 36, merged). This entry was meant to be in that pull request and was left out.
+
 ## 17 December 2026
 - Command that checks the downloaded history and runs the history test once (`run_history_test.py`, pull request 35): `check` shows gaps and price jumps and no result; `run` refuses until `check` was run and the code matches the commit ID, and refuses a second run unless a real bug is named. Sectors for the sector limit are in `config/nifty50/sectors.txt`: Half B, please check by eye.
 - History download command (pull request 31): `download_history.py` refuses to run until the commit ID in the rules is filled in, and writes a report of days left out and big price jumps.
