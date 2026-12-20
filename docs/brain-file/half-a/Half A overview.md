@@ -2,7 +2,7 @@
 
 Owner: Half A (Aryaveer009)
 Source files: src/gems/bars.py, trade_idea.py, strategies/breakout.py, history_test.py, docs/progress-A.md, docs/breakout.md, docs/trade-idea.md, docs/history-test-rules.md
-Last checked: 2026-12-19 (Half A)
+Last checked: 2026-12-20 (Half A)
 
 First written by Half B from reading Half A's files; corrected by Half A on 18 December 2026.
 
@@ -24,7 +24,7 @@ Half A is "the brain": it makes trade ideas and tests whether they make money. [
 Half A's own diary: [the progress notes](../../progress-B.md) (entries labelled "Half A"). 
 
 ## What is still missing [docs]
-- The commit ID written in the rules (docs only), then the real download and the one run.
+- The commit ID is written; once Half B approves it: the real download and the one run.
 - Half B to check the 1 January 2022 member list and the sector file.
 - Whether the Tata Motors split of October 2025 is adjusted in Upstox: not known, deliberately not looked at.
 - Agents: nothing built. They start only after Gate 1.

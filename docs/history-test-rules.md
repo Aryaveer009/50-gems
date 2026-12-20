@@ -1,6 +1,6 @@
 # 50 GEMS: history test rules on Indian prices (Gate 1)
 
-**Status: approved by Half A and Half B.** Written 12 December 2026, last changed 19 December. It is for stage 2.
+**Status: approved by Half A and Half B.** Written 12 December 2026, last changed 20 December. It is for stage 2.
 Do not download the 5-minute history until this is approved.
 
 **Already seen:** while checking the NSE tools, one month of RELIANCE daily prices
@@ -18,7 +18,7 @@ Does 50 GEMS, exactly as coded, make money after costs on Indian shares it has n
 
 ## 2. What is tested
 
-- The code at one saved version. Write its commit ID here before fetching: `________`
+- The code at one saved version. Write its commit ID here before fetching: `94889cd76e3517590b348d953c6b1c31a6b7ffb5`
 - The strategies listed here before fetching: breakout.
 - The agents and risk limits as set in `config` at that version.
 - One check is switched off: the minimum expected gain. This test is what measures the gain.
