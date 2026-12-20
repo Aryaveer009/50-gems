@@ -114,7 +114,7 @@ def check_text(days, left_out, jumps, thin, never, members_on) -> str:
     lines += [f"    {x}" for x in left_out[:100]]
     if len(left_out) > 100:
         lines.append(f"    ... and {len(left_out) - 100} more")
-    lines += ["", "Price jumps leave nothing out (rules, section 7): each day is traded on its own prices only.",
+    lines += ["", "Price jumps leave nothing out (rules, section 7): yesterday only sets which share goes first.",
               "Look at the thin days. Write down any new rule BEFORE running the test."]
     return "\n".join(lines) + "\n"
 
