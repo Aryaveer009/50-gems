@@ -463,3 +463,15 @@ The made-up full day gave the same results as before.
   lid open, before 09:10, and do not restart or update the Claude app between 09:00 and 15:10. The morning
   start (`schedule.py on`) would also avoid this, because it does not depend on the app; still switched off.
 - Next: Monday 21 December (markets are shut at the weekend).
+
+## 21 December 2026, first clean day on 10 shares
+
+- Result: **clean day 1 of 10** on the 10-share list. All 10 shares have all 70 bars (09:15 to 15:00), none
+  missing, and the collector's own end-of-day check says clean. Clean days on the 10-share list: **1 of 10**.
+- One extra: LT also has a bar at 15:05 (71 bars). It does not break the day, because a clean day only needs
+  all 70 bars from 09:15 to 15:00. Not looked into.
+- How it ran: as a background job started by the Mac itself (launchd, with `caffeinate -i`), outside the Claude
+  app, started the night before. It waited for 09:10 on its own and stopped after the 15:00 bar. The Mac was
+  plugged in with the lid open all day. This fixes the 18 December problem without a code change.
+- Not changed: the open questions stay open (days in a row or not; whether the bar check should allow a small gap).
+- Next: Tuesday 22 December, the same way.

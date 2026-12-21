@@ -2,6 +2,11 @@
 
 Only Half B writes here. Newest first.
 
+## 21 December 2026
+- First clean day on the 10-share list: all 10 shares have all 70 bars (09:15 to 15:00), none missing, and the collector's own check says clean. Clean days on the 10-share list: **1 of 10**. LT also has one extra bar (15:05); it does not break the day.
+- This time the collector ran as a background job started by the Mac itself (a launchd job, outside the Claude app), so nothing could close it. It was started the night before and waited for 09:10 on its own. No code change.
+- Next: Tuesday 22 December.
+
 ## 18 December 2026
 - First day on 10 shares: all 10 came in together from 09:15, but the collector stopped at 11:25 (it ran inside the Claude app's Terminal tab and the app relaunched), so each share has 26 of 70 bars. Not a clean day. Clean days on the 10-share list: 0 of 10.
 - Decided: keep the 10 shares. A lost day does not reset the count (the plan does not say the days must be in a row; still open). Next try: Monday 21 December, started from the Mac's own Terminal app.
