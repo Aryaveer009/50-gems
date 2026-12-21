@@ -8,7 +8,7 @@ Last checked: 2026-12-20 (Half A)
 - The history test is ready to run. Its code and settings are fixed at commit `94889cd`.
 - **Freeze:** until the result file is written, no change to `src/` or `config/` goes on main. Docs may change.
 - No real 5-minute history has been downloaded and no result exists.
-- Clean collection days on the 10-share list: 0 of 10 (18 December was not clean).
+- Clean collection days on the 10-share list: 1 of 10 (21 December; 18 December was not clean). [said, Half B's note]
 
 ## Half A, next
 1. Download the history (2022 to 30 November 2026), only after Half A's owner says go.
