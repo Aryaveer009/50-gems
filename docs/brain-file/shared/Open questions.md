@@ -6,7 +6,6 @@ Last checked: 2026-12-16
 
 **Blocking**
 - Half B's Upstox account is still being opened. [said]
-- The history test rules need the commit ID and charges written in before any run. [docs]
 
 **To agree**
 - May each of us merge our own brain-file-only pull requests without waiting for approval? Today the rule is that the other person approves.
