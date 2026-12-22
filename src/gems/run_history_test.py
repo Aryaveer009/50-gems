@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gems.bar_store import BarStore
 from gems.bars import Bar
 from gems.download_history import commit_gate
-from gems.history_test import (Result, low_end, random_buying, run, upstox_intraday_costs, verdict)
+from gems.history_test import (Result, low_end, random_buying_runs, run, upstox_intraday_costs, verdict)
 from gems.risk_limits import load_limits
 from gems.upstox_prices import price_jumps, required_starts
 
@@ -127,13 +127,16 @@ def usable(days, first: date, last: date):
     return {d: days[d] for d in chosen}
 
 
-def result_text(results: list[Result], random_average: float, verdict_: Mapping, extra: Mapping[str, str],
+def result_text(results: list[Result], random_runs: list[float], verdict_: Mapping, extra: Mapping[str, str],
                 note: str) -> str:
     lines = ["History test result (Gate 1). Run once, on the rules in docs/history-test-rules.md.", ""]
     if note:
         lines += [note, ""]
     lines.append(f"Trades: {verdict_['trades']}.  Average R after costs at 0.05% slippage: {verdict_['average_r']:.4f}")
-    lines.append(f"Low end of the 95% range: {low_end(results):.4f}.  Random buying average: {random_average:.4f}")
+    lines.append(f"Low end of the 95% range: {low_end(results):.4f}")
+    average_of_runs = sum(random_runs) / len(random_runs) if random_runs else 0.0
+    lines.append(f"Random buying: average of the {len(random_runs)} runs {average_of_runs:.4f} R. "
+                 f"Our strategy was better than {verdict_['random_runs_beaten']} of them.")
     for name, ok in verdict_["checks"].items():
         lines.append(f"  {'PASS' if ok else 'FAIL'}  {name}")
     lines.append(f"\nGate 1: {'PASSED' if verdict_['passed'] else 'FAILED'}. "
@@ -210,9 +213,9 @@ def main(arguments: list[str], *, gate: Callable[[], str | None] = commit_gate, 
     limits = load_limits()
     results = run(chosen, sectors, limits, upstox_intraday_costs(Decimal("0.05")))
     # With no trades there is nothing to compare with; the test fails on "at least 200 trades" anyway.
-    random_average = (random_buying(chosen, results, sectors, limits, upstox_intraday_costs(Decimal("0.05")))
-                      if results else 0.0)
-    decision = verdict(results, random_average)
+    random_runs = (random_buying_runs(chosen, results, sectors, limits, upstox_intraday_costs(Decimal("0.05")))
+                   if results else [])
+    decision = verdict(results, random_runs)
     wider = run(chosen, sectors, limits, upstox_intraday_costs(Decimal("0.10")))
     extra = {"at 0.10% slippage": f"{len(wider)} trades, average {float(sum(r.r for r in wider) / len(wider)):.4f} R"
              if wider else "no trades"}
@@ -221,7 +224,7 @@ def main(arguments: list[str], *, gate: Callable[[], str | None] = commit_gate, 
         number = 2 + len(list(result_file.parent.glob(f"{result_file.stem}-rerun*.txt")))
         note = f"RERUN {number}, for a real bug: {rerun}\nThe earlier result is kept in {result_file.name}."
         result_file = Path(f"{stem}-result-rerun{number}.txt")
-    text = result_text(results, random_average, decision, extra, note)
+    text = result_text(results, random_runs, decision, extra, note)
     result_file.write_text(text, encoding="utf-8")
     print(text)
     return 0

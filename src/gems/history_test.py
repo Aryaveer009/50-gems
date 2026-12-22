@@ -5,6 +5,7 @@ trading. See docs/history-test-rules.md. It does not download any prices, and it
 has only been run on made-up ones.
 """
 
+import math
 import random
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -151,12 +152,14 @@ def run(days: Days, sectors: Mapping[str, str], limits: RiskLimits, costs: Costs
     return results
 
 
-def random_buying(days: Days, real: Sequence[Result], sectors: Mapping[str, str],
-                  limits: RiskLimits, costs: Costs, runs: int = 20, seed: int = 1) -> float:
-    """Average R of buying the same shares at the same times of day, on random days."""
+def random_buying_runs(days: Days, real: Sequence[Result], sectors: Mapping[str, str],
+                       limits: RiskLimits, costs: Costs, runs: int = 20, seed: int = 1) -> list[float]:
+    """Average R of each run of buying the same shares at the same times of day, on random days.
+
+    One number per run. A run that makes no trade counts as 0 R."""
     chooser = random.Random(seed)
     usable = sorted(days)[1:]
-    total, count = Decimal(0), 0
+    averages, trades = [], 0
     for _ in range(runs):
         picks = set()
         for result in real:
@@ -173,11 +176,12 @@ def random_buying(days: Days, real: Sequence[Result], sectors: Mapping[str, str]
                 return None
             return idea_from(before, last, "random buying, for comparison")
 
-        for result in run(days, sectors, limits, costs, strategy):
-            total, count = total + result.r, count + 1
-    if not count:
+        made = run(days, sectors, limits, costs, strategy)
+        trades += len(made)
+        averages.append(_average(made))
+    if not trades:
         raise ValueError("random buying made no trades, so there is nothing to compare with")
-    return float(total / count)
+    return averages
 
 
 def _average(results: Sequence[Result]) -> float:
@@ -201,16 +205,22 @@ def low_end(results: Sequence[Result], samples: int = 2000, seed: int = 1) -> fl
     return sorted(averages)[int(samples * 0.025)]
 
 
-def verdict(results: Sequence[Result], random_average: float) -> dict:
-    """The five pass rules. All must be true."""
+def verdict(results: Sequence[Result], random_runs: Sequence[float]) -> dict:
+    """The five pass rules. All must be true.
+
+    random_runs: the average R of each random-buying run. The strategy must beat at least 95% of them
+    (19 of 20), not just their average."""
     years = {r.day.year for r in results}
     good_years = sum(_average([r for r in results if r.day.year == y]) > 0 for y in years)
+    average = _average(results)
+    beaten = sum(average > run_average for run_average in random_runs)
     checks = {
         "at least 200 trades": len(results) >= 200,
-        "average above 0 R": _average(results) > 0,
+        "average above 0 R": average > 0,
         "low end of 95% range above 0 R": low_end(results) > 0,
-        "better than random buying": bool(results) and _average(results) > random_average,
+        "better than at least 95% of random-buying runs":
+            bool(results) and bool(random_runs) and beaten >= math.ceil(len(random_runs) * 0.95),
         "at least 2 years positive": good_years >= 2,
     }
-    return {"trades": len(results), "average_r": _average(results), "random_average_r": random_average,
-            "checks": checks, "passed": all(checks.values())}
+    return {"trades": len(results), "average_r": average, "random_runs_beaten": beaten,
+            "random_runs": len(random_runs), "checks": checks, "passed": all(checks.values())}

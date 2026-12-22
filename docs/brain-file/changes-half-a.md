@@ -6,6 +6,7 @@ Only Half A writes here. Newest first. One short entry for each piece of work:
     - What changed, the pull request, and anything Half B needs to do.
 
 ## 22 December 2026
+- Stricter pass rule 4 (history test rules section 6; code in `history_test.py`): the strategy must beat at least 19 of the 20 random-buying runs, not only their average. Costs no extra run time. This changes `src/`, so the commit ID in the rules is new. Half B: please read the pull request before approving; it must come before the real download.
 - New note `docs/strategy-recipe.md`: ideas from an outside blueprint (a recipe for every strategy with a "why" line and a count of tries, a practice-trade check, a weekly check). Documents only; the freeze is not affected. It also lists two stricter test rules to decide on **before** the real download. Half B: please read section 3.
 
 ## 20 December 2026
