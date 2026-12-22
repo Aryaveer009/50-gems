@@ -18,7 +18,7 @@ Does 50 GEMS, exactly as coded, make money after costs on Indian shares it has n
 
 ## 2. What is tested
 
-- The code at one saved version. Write its commit ID here before fetching: `94889cd76e3517590b348d953c6b1c31a6b7ffb5`
+- The code at one saved version. Write its commit ID here before fetching: `805d79035d06a5db1f41cd0243cc93c9da7824ca`
 - The strategies listed here before fetching: breakout.
 - The agents and risk limits as set in `config` at that version.
 - One check is switched off: the minimum expected gain. This test is what measures the gain.
