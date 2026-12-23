@@ -7,6 +7,7 @@ Only Half A writes here. Newest first. One short entry for each piece of work:
 
 ## 23 December 2026
 - Pass rule 6 (history test rules section 6; code in `history_test.py`), as Half B asked: the average must still be above 0 R with slippage at 0.10%. That run was already made and only shown, so it costs no extra time. This changes `src/`, so the commit ID in the rules is new: `455b84d`. Half B: please approve; the download waits for it.
+- Checked `config/nifty50/` before the download. Members: the list matched Wikipedia's NIFTY 50 page, 50 of 50, as saved at 12 dates from 31 December 2021 to December 2026, so the start list written from memory holds. Sectors: no mismatch where Wikipedia gave a sector (older pages use older names); BSE, ITC, NTPC and LTIM were not compared. Limits: Wikipedia is not an official source, and the short additions of a newly split-off company (Jio Financial in 2023, for example) are not in our list. No file in `config/` changed, so the commit ID stays.
 
 ## 22 December 2026
 - Stricter pass rule 4 (history test rules section 6; code in `history_test.py`): the strategy must beat at least 19 of the 20 random-buying runs, not only their average. Costs no extra run time. This changes `src/`, so the commit ID in the rules is new: `805d790`. Half B: please read the pull request before approving; it must come before the real download.
