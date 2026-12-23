@@ -1,6 +1,6 @@
 # 50 GEMS: history test rules on Indian prices (Gate 1)
 
-**Status: approved by Half A and Half B.** Written 12 December 2026, last changed 20 December. It is for stage 2.
+**Status: approved by Half A and Half B.** Written 12 December 2026, last changed 22 December (rule 4 of section 6 made stricter, before any data was fetched). It is for stage 2.
 Do not download the 5-minute history until this is approved.
 
 **Already seen:** while checking the NSE tools, one month of RELIANCE daily prices
@@ -18,7 +18,7 @@ Does 50 GEMS, exactly as coded, make money after costs on Indian shares it has n
 
 ## 2. What is tested
 
-- The code at one saved version. Write its commit ID here before fetching: `94889cd76e3517590b348d953c6b1c31a6b7ffb5`
+- The code at one saved version. Write its commit ID here before fetching: `805d79035d06a5db1f41cd0243cc93c9da7824ca`
 - The strategies listed here before fetching: breakout.
 - The agents and risk limits as set in `config` at that version.
 - One check is switched off: the minimum expected gain. This test is what measures the gain.
@@ -68,8 +68,8 @@ R is the amount risked on a trade. **All** of these must be true:
 1. At least 200 trades.
 2. Average result per trade is above 0 R after costs.
 3. The low end of the 95% range is also above 0 R (ranges worked out by resampling whole days).
-4. It does better than the average of 20 runs of random buying: same shares, same times of day,
-   random days, same exits.
+4. It does better than at least 19 of 20 runs of random buying (95% of them), not just their average: same
+   shares, same times of day, random days, same exits. A random run that makes no trade counts as 0 R.
 5. At least 2 of the 3 judged years are positive.
 
 Results for single strategies, agents or shares are shown for information only. One good part does not pass the test.

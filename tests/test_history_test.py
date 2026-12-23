@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from gems.bars import BAR_LENGTH, INDIA, Bar
-from gems.history_test import Costs, Result, random_buying, run, upstox_intraday_costs, verdict
+from gems.history_test import Costs, Result, random_buying_runs, run, upstox_intraday_costs, verdict
 from gems.risk_limits import load_limits
 
 LIMITS = load_limits()
@@ -103,9 +103,16 @@ class Choosing(unittest.TestCase):
     def test_random_buying_uses_the_same_time_and_exits(self):
         days = {DAY_1: {"AAA": session(DAY_1, breakout=False)}, DAY_2: {"AAA": session(DAY_2)}}
         real = run(days, SECTORS, LIMITS, FREE)
-        # only one day to choose from, so random buying repeats the real trade
-        self.assertAlmostEqual(random_buying(days, real, SECTORS, LIMITS, FREE, runs=2),
-                               float(real[0].r), places=4)
+        # only one day to choose from, so every random run repeats the real trade
+        runs = random_buying_runs(days, real, SECTORS, LIMITS, FREE, runs=3)
+        self.assertEqual(len(runs), 3)
+        for average in runs:
+            self.assertAlmostEqual(average, float(real[0].r), places=4)
+
+    def test_random_buying_with_nothing_to_copy_is_an_error(self):
+        days = {DAY_1: {"AAA": session(DAY_1, breakout=False)}, DAY_2: {"AAA": session(DAY_2)}}
+        with self.assertRaises(ValueError):
+            random_buying_runs(days, [], SECTORS, LIMITS, FREE, runs=2)
 
 
 class Verdict(unittest.TestCase):
@@ -114,20 +121,31 @@ class Verdict(unittest.TestCase):
                        Decimal(r), "target") for i in range(count)]
 
     def test_passes_only_when_every_rule_holds(self):
-        self.assertTrue(verdict(self.results(200, "0.2"), 0.0)["passed"])
+        self.assertTrue(verdict(self.results(200, "0.2"), [0.0] * 20)["passed"])
 
     def test_each_rule_can_fail_it(self):
-        for results, random_average in (
-            (self.results(199, "0.2"), 0.0),
-            (self.results(200, "-0.1"), -0.5),
-            (self.results(200, "0.2"), 0.3),
-            ([], 0.0),
+        for results, random_runs in (
+            (self.results(199, "0.2"), [0.0] * 20),
+            (self.results(200, "-0.1"), [-0.5] * 20),
+            (self.results(200, "0.2"), [0.3] * 20),
+            ([], [0.0] * 20),
+            (self.results(200, "0.2"), []),
         ):
-            self.assertFalse(verdict(results, random_average)["passed"])
+            self.assertFalse(verdict(results, random_runs)["passed"])
+
+    def test_it_must_beat_19_of_20_random_runs_not_just_their_average(self):
+        results = self.results(200, "0.2")
+        self.assertTrue(verdict(results, [0.1] * 19 + [0.5])["passed"])      # beats 19 of 20
+        self.assertFalse(verdict(results, [0.1] * 18 + [0.5] * 2)["passed"])  # beats 18 of 20
+        # The average of these runs is 0.045, far below 0.2, so the old rule would have passed it.
+        lucky_few = [0.0] * 17 + [0.3] * 3
+        decision = verdict(results, lucky_few)
+        self.assertEqual(decision["random_runs_beaten"], 17)
+        self.assertFalse(decision["passed"])
 
     def test_a_profit_from_luck_fails_the_range_rule(self):
         mixed = self.results(100, "2.0") + self.results(200, "-0.99")
-        checks = verdict(mixed, -1.0)["checks"]
+        checks = verdict(mixed, [-1.0] * 20)["checks"]
         self.assertTrue(checks["average above 0 R"])
         self.assertFalse(checks["low end of 95% range above 0 R"])
 
