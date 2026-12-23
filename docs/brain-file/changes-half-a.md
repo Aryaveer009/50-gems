@@ -5,6 +5,9 @@ Only Half A writes here. Newest first. One short entry for each piece of work:
     ## Date
     - What changed, the pull request, and anything Half B needs to do.
 
+## 22 December 2026
+- New note `docs/strategy-recipe.md`: ideas from an outside blueprint (a recipe for every strategy with a "why" line and a count of tries, a practice-trade check, a weekly check). Documents only; the freeze is not affected. It also lists two stricter test rules to decide on **before** the real download. Half B: please read section 3.
+
 ## 20 December 2026
 - Pull request 38 merged. Commit ID `94889cd` written in the history test rules, section 2. Half B: approving this starts the freeze (no change to `src/` or `config/` on main until the result file is written), so first check `config/nifty50/sectors.txt` and the 1 January 2022 member list.
 - Rehearsed `check` on full-size made-up prices: 4.5 minutes, about 3.7 GB of memory at its highest, no swapping. Nothing real was downloaded.
