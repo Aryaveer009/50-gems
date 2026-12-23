@@ -24,8 +24,10 @@ A strategy is written down before any test, so nobody can bend it afterwards.
 | When not to trade it | Written before the test, not after |
 
 Example, our breakout (`docs/breakout.md`): fixed logic = close above the highest of the previous 12 bars, stop
-1.5 times the average bar range, target 2 times the stop, sell within 90 minutes. **Why:** not yet written, and
-it should be before the real run. **Tries: 1.** Nothing has been tuned.
+1.5 times the average bar range, target 2 times the stop, sell within 90 minutes. **Why:** many traders watch a
+share's recent high. When the price closes above it, people who bet on a fall buy back to limit their loss, and new
+buyers join. We hope to earn from that rush, mostly from those who sold near the old high. We do not know if this is
+strong enough on 5-minute bars to beat trading costs; the history test will tell us. **Tries: 1.** Nothing has been tuned.
 
 Rules that go with it:
 - Every version counts as a try. The more tries, the more likely one looks good by luck, so the bar has to rise.
