@@ -475,3 +475,19 @@ The made-up full day gave the same results as before.
   plugged in with the lid open all day. This fixes the 18 December problem without a code change.
 - Not changed: the open questions stay open (days in a row or not; whether the bar check should allow a small gap).
 - Next: Tuesday 22 December, the same way.
+
+## 22 December 2026, one bar missing: not a clean day
+
+- All 10 shares are missing the 10:25 bar and only that one. The log shows one lost connection, and it reconnected
+  by itself. The charger was unplugged at about 10:27; whether that caused the drop is not known.
+- The missing bar cannot be got back, because the collector only records live.
+- Result: not a clean day. Clean days on the 10-share list stayed at **1 of 10**.
+
+## 23 December 2026, clean day 2 of 10
+
+- All 10 shares have all 70 bars (09:15 to 15:00), none missing, and the collector's own check says clean. Some
+  shares also have a bar at 15:05. Clean days on the 10-share list: **2 of 10**.
+- The Mac restarted at 09:06 (cause not known), which removed the waiting background job. It was noticed at 09:08
+  and started again before 09:10, so nothing was missed. After any restart the job has to be started again by hand.
+- Next: Thursday 24 December, the same way.
+

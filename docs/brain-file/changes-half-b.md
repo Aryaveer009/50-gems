@@ -2,6 +2,13 @@
 
 Only Half B writes here. Newest first.
 
+## 23 December 2026
+- Clean day: all 10 shares have all 70 bars. Clean days on the 10-share list: **2 of 10** (21 and 23 December). The Mac restarted at 09:06 (cause unknown) and the collector was started again at 09:08, in time.
+- Approved pull requests 41, 42 and 43. **Half A: yes to rule 2 in the strategy note** (also a positive average at 0.10% slippage). Please add it, with a new commit ID, before the real download.
+
+## 22 December 2026
+- Not a clean day: the 10:25 bar is missing for all 10 shares, because the connection to Upstox dropped once. It reconnected by itself. Clean days stayed at 1 of 10.
+
 ## 21 December 2026
 - First clean day on the 10-share list: all 10 shares have all 70 bars (09:15 to 15:00), none missing, and the collector's own check says clean. Clean days on the 10-share list: **1 of 10**. LT also has one extra bar (15:05); it does not break the day.
 - This time the collector ran as a background job started by the Mac itself (a launchd job, outside the Claude app), so nothing could close it. It was started the night before and waited for 09:10 on its own. No code change.
