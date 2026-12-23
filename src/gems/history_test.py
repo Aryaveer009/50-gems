@@ -205,15 +205,17 @@ def low_end(results: Sequence[Result], samples: int = 2000, seed: int = 1) -> fl
     return sorted(averages)[int(samples * 0.025)]
 
 
-def verdict(results: Sequence[Result], random_runs: Sequence[float]) -> dict:
-    """The five pass rules. All must be true.
+def verdict(results: Sequence[Result], random_runs: Sequence[float], wider: Sequence[Result]) -> dict:
+    """The six pass rules. All must be true.
 
     random_runs: the average R of each random-buying run. The strategy must beat at least 95% of them
-    (19 of 20), not just their average."""
+    (19 of 20), not just their average.
+    wider: the same test run again at twice the slippage (0.10%). Its average must still be above 0 R."""
     years = {r.day.year for r in results}
     good_years = sum(_average([r for r in results if r.day.year == y]) > 0 for y in years)
     average = _average(results)
     beaten = sum(average > run_average for run_average in random_runs)
+    wider_average = _average(wider)
     checks = {
         "at least 200 trades": len(results) >= 200,
         "average above 0 R": average > 0,
@@ -221,6 +223,8 @@ def verdict(results: Sequence[Result], random_runs: Sequence[float]) -> dict:
         "better than at least 95% of random-buying runs":
             bool(results) and bool(random_runs) and beaten >= math.ceil(len(random_runs) * 0.95),
         "at least 2 years positive": good_years >= 2,
+        "average above 0 R at 0.10% slippage": wider_average > 0,
     }
     return {"trades": len(results), "average_r": average, "random_runs_beaten": beaten,
-            "random_runs": len(random_runs), "checks": checks, "passed": all(checks.values())}
+            "random_runs": len(random_runs), "wider_trades": len(wider),
+            "wider_average_r": wider_average, "checks": checks, "passed": all(checks.values())}

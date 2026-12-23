@@ -43,13 +43,13 @@ Rules that go with it:
 ## 3. Worth deciding BEFORE the real download
 
 These change the test, so they need a new commit ID and both of us to approve. After the download they cannot
-change. Neither is in this pull request.
+change. Both were agreed and made on 22 and 23 December.
 
 1. **Beat the random runs, not their average.** *Done, in the pull request after this one.* It used to be: better
    than the average of 20 random-buying runs. The blueprint asks for better than 95% of 1,000 random versions.
    We now ask for better than at least 19 of our 20 runs, at no extra time (the runs are done anyway).
-2. **Still positive at higher costs.** Today 0.10% slippage is shown only. The blueprint requires a pass at 1.5
-   times the costs. We could require a positive average at 0.10% too.
+2. **Still positive at higher costs.** *Done, after Half B asked for it.* 0.10% slippage used to be shown only. The
+   blueprint requires a pass at 1.5 times the costs. We now also require a positive average at 0.10% slippage.
 
 ## 4. Later, after Gate 1
 

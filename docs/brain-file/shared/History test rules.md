@@ -12,7 +12,7 @@ Last checked: 2026-12-16
 - **Shares and dates:** NIFTY 50 members as they were on each date. 5-minute bars adjusted for splits and bonuses. Learning only: 2022 and 2023. Judged: 1 Jan 2024 to 30 Nov 2026. The code may only use what was known at that moment.
 - **Fills:** a buy only if the next bar opens at or below our price; sell at target, stop or after 90 minutes; if one bar touches both stop and target count the stop; if price jumps past the stop sell at the worse price; everything sold by 15:00.
 - **Costs:** all broker charges and taxes, to be checked against the broker's page and written in before the run (UNKNOWN today). Slippage 0.05% each way, also shown at 0.10%.
-- **Pass (all five):** at least 200 trades; average above 0 R after costs; low end of the 95% range above 0 R; better than at least 19 of 20 runs of random buying (changed 22 December, before any data was fetched); at least 2 of the 3 judged years positive.
+- **Pass (all six):** at least 200 trades; average above 0 R after costs; low end of the 95% range above 0 R; better than at least 19 of 20 runs of random buying (changed 22 December, before any data was fetched); at least 2 of the 3 judged years positive; average still above 0 R at 0.10% slippage (added 23 December, before any data was fetched).
 - **Judged once.** Check data gaps first. If it fails: stop, no new versions on those dates, real money stays off. If it passes it only earns practice trading.
 - Added by Half A in pull request 15 [docs]: a share missing any 5-minute bar between 09:15 and 15:05 is left out for that day, and the count is reported.
 

@@ -127,13 +127,13 @@ def usable(days, first: date, last: date):
     return {d: days[d] for d in chosen}
 
 
-def result_text(results: list[Result], random_runs: list[float], verdict_: Mapping, extra: Mapping[str, str],
-                note: str) -> str:
+def result_text(results: list[Result], random_runs: list[float], verdict_: Mapping, note: str) -> str:
     lines = ["History test result (Gate 1). Run once, on the rules in docs/history-test-rules.md.", ""]
     if note:
         lines += [note, ""]
     lines.append(f"Trades: {verdict_['trades']}.  Average R after costs at 0.05% slippage: {verdict_['average_r']:.4f}")
     lines.append(f"Low end of the 95% range: {low_end(results):.4f}")
+    lines.append(f"At 0.10% slippage: {verdict_['wider_trades']} trades, average {verdict_['wider_average_r']:.4f} R")
     average_of_runs = sum(random_runs) / len(random_runs) if random_runs else 0.0
     lines.append(f"Random buying: average of the {len(random_runs)} runs {average_of_runs:.4f} R. "
                  f"Our strategy was better than {verdict_['random_runs_beaten']} of them.")
@@ -146,7 +146,6 @@ def result_text(results: list[Result], random_runs: list[float], verdict_: Mappi
     for year in sorted({r.day.year for r in results}):
         part = [r for r in results if r.day.year == year]
         lines.append(f"  {year}: {len(part)} trades, average {float(sum(r.r for r in part) / len(part)):.4f} R")
-    lines += [f"  {k}: {v}" for k, v in extra.items()]
     lines += ["", "Limits to say out loud:",
               "- A 5-minute bar cannot show what happens inside 60 seconds.",
               "- The daily loss stop and the losses-in-a-row stop see results before costs.",
@@ -215,16 +214,14 @@ def main(arguments: list[str], *, gate: Callable[[], str | None] = commit_gate, 
     # With no trades there is nothing to compare with; the test fails on "at least 200 trades" anyway.
     random_runs = (random_buying_runs(chosen, results, sectors, limits, upstox_intraday_costs(Decimal("0.05")))
                    if results else [])
-    decision = verdict(results, random_runs)
     wider = run(chosen, sectors, limits, upstox_intraday_costs(Decimal("0.10")))
-    extra = {"at 0.10% slippage": f"{len(wider)} trades, average {float(sum(r.r for r in wider) / len(wider)):.4f} R"
-             if wider else "no trades"}
+    decision = verdict(results, random_runs, wider)
     note = ""
     if rerun:
         number = 2 + len(list(result_file.parent.glob(f"{result_file.stem}-rerun*.txt")))
         note = f"RERUN {number}, for a real bug: {rerun}\nThe earlier result is kept in {result_file.name}."
         result_file = Path(f"{stem}-result-rerun{number}.txt")
-    text = result_text(results, random_runs, decision, extra, note)
+    text = result_text(results, random_runs, decision, note)
     result_file.write_text(text, encoding="utf-8")
     print(text)
     return 0
