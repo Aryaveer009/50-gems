@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from dataclasses import replace
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
@@ -69,6 +70,45 @@ class DipBounceTest(unittest.TestCase):
     def test_a_small_dip_is_not_enough(self):
         small = ("99.80", "99.90", "99.40", "99.50")
         self.assertIsNone(idea_scan.dip_bounce(day(*[QUIET] * 12, small, BREAK)))
+
+
+SHARP_RISE = ("100.00", "103.00", "99.90", "102.90")
+
+
+class MomentumTest(unittest.TestCase):
+    def test_a_strong_rise_counts_once(self):
+        bars = day(*[QUIET] * 12, SHARP_RISE)
+        self.assertEqual(idea_scan.momentum(bars).strategy, "momentum")
+        self.assertIsNone(idea_scan.momentum(day(*[QUIET] * 12, SHARP_RISE, ("102.90", "106.00", "102.80", "105.90"))))
+
+    def test_a_small_rise_is_not_enough(self):
+        self.assertIsNone(idea_scan.momentum(day(*[QUIET] * 12, BREAK)))
+
+
+def shares(count, rows):
+    """One share follows `rows`; the others stand still."""
+    group = {"SAMPLE": day(*rows)}
+    for number in range(count - 1):
+        group[f"STILL{number}"] = [replace(bar, symbol=f"STILL{number}") for bar in day(*[QUIET] * len(rows))]
+    return group
+
+
+class RelativeStrengthTest(unittest.TestCase):
+    def found(self, group, count=None):
+        moves = idea_scan.moves_by_time(group)
+        return idea_scan.relative_strength(group["SAMPLE"][:count], moves)
+
+    def test_the_first_time_a_share_leads(self):
+        rows = [QUIET] * 12 + [SHARP_RISE]
+        self.assertEqual(self.found(shares(6, rows)).strategy, "relative_strength")
+        self.assertIsNone(self.found(shares(6, rows + [("102.90", "103.20", "102.80", "103.00")])))
+
+    def test_too_few_shares_to_compare(self):
+        self.assertIsNone(self.found(shares(5, [QUIET] * 12 + [SHARP_RISE])))
+
+    def test_later_bars_change_nothing(self):
+        rows = [QUIET] * 12 + [SHARP_RISE] + [("102.90", "103.00", "90.00", "90.00")] * 3
+        self.assertIsNotNone(self.found(shares(6, rows), 13))
 
 
 class GapTest(unittest.TestCase):

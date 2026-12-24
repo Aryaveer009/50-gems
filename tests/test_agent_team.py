@@ -104,5 +104,16 @@ class TeamTest(unittest.TestCase):
         self.assertIn("PAPER_CANDIDATE", self.run_team())
 
 
+class Leaning(unittest.TestCase):
+    def test_votes_first_then_the_move_since_the_open(self):
+        from types import SimpleNamespace
+        votes = {"AAA": (1, 1, 1), "BBB": (0, 1, 0), "CCC": (0, 1, 0), "DDD": (0, 0, 0), "EEE": (-1, -1, 0)}
+        closes = {"AAA": 101, "BBB": 102, "CCC": 103, "DDD": 110, "EEE": 99}
+        world = SimpleNamespace(shares={s: [SimpleNamespace(open=100, close=c)] for s, c in closes.items()})
+        judged = {name: {s: SimpleNamespace(vote=v[i]) for s, v in votes.items()}
+                  for i, name in enumerate(("news", "technical", "screen"))}
+        self.assertEqual(agent_team.leaning(world, judged), (["AAA", "CCC", "BBB"], ["EEE"]))
+
+
 if __name__ == "__main__":
     unittest.main()

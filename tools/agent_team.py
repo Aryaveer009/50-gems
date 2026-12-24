@@ -26,7 +26,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from agent_panel import (LAST_BAR_ENDS, OLD_AFTER, chart_agent, market_agent,  # noqa: E402
                          strength_agent, usable, volume_agent)
-from idea_scan import IDEAS, signals, whole_from_open  # noqa: E402
+from idea_scan import IDEAS, group_strategy, signals, whole_from_open  # noqa: E402
+from indicators import readings  # noqa: E402
 
 from gems import history_test, risk_engine  # noqa: E402
 from gems.bar_store import BarStore  # noqa: E402
@@ -127,7 +128,9 @@ def technical_agent(world: World) -> dict[str, Report]:
     reports = {}
     for share in world.shares:
         total = chart[share][0] + volume[share][0]
-        reports[share] = Report((total > 0) - (total < 0), (chart[share][1], volume[share][1]))
+        # The indicators are shown, not voted on: they repeat what the same prices already say.
+        reports[share] = Report((total > 0) - (total < 0),
+                                (chart[share][1], volume[share][1], readings(world.shares[share])))
     return reports
 
 
@@ -135,7 +138,7 @@ def signal_agent(world: World) -> tuple[dict[str, Report], dict]:
     """Which entry idea spoke on the bar that just ended? Older ones are too late to act on."""
     reports, fresh = {}, {}
     for share, bars in world.shares.items():
-        found = signals(bars)
+        found = signals(bars, world.shares)
         now = [idea for idea in found if idea.created_at == bars[-1].end]
         if now:
             fresh[share] = now[0]
@@ -154,7 +157,8 @@ def validation_agent(world: World, strategy: str, sectors: dict, limits) -> str:
     if len(world.earlier) < 2:
         return f"INSUFFICIENT_EVIDENCE: {strategy} has too few saved days to try it on"
     costs = history_test.upstox_intraday_costs(SLIPPAGE)
-    trades = history_test.run(world.earlier, sectors, limits, costs, IDEAS[strategy])
+    rule = IDEAS.get(strategy) or group_strategy(world.earlier)
+    trades = history_test.run(world.earlier, sectors, limits, costs, rule)
     average = sum(t.r for t in trades) / len(trades) if trades else Decimal(0)
     verdict = "FAIL" if len(trades) >= ENOUGH_TRADES and average <= 0 else "INSUFFICIENT_EVIDENCE"
     return (f"{verdict}: {strategy} made {len(trades)} practice trades (earlier days: {len(world.earlier) - 1}), "
@@ -263,6 +267,59 @@ def look(folder: Path, day: date, asked: time | None, now: datetime) -> World:
     return World(day, at, day_bars, usable(day_bars, at), earlier, read_news(folder / "news.db"), stale)
 
 
+def judge(world: World, sectors: dict, limits, switch: KillSwitch) -> dict:
+    """Every agent's report on every share, and what the fixed rules decide."""
+    news, screen = news_agent(world), screening_agent(world)
+    events, technical = events_agent(world), technical_agent(world)
+    signal, fresh = signal_agent(world)
+    market = market_agent(world.shares)
+    calls = {}
+    for share in world.day_bars:
+        if share not in world.shares:
+            calls[share] = ("INSUFFICIENT_DATA", "a bar is missing, or it is too early", None)
+        elif world.stale:
+            calls[share] = ("INSUFFICIENT_DATA", "the bars are old", None)
+        else:
+            idea = fresh.get(share)
+            risk = risk_agent(idea, sectors.get(share), world, switch, limits) if idea else None
+            calls[share] = (*decide(news[share], technical[share], idea, risk), risk)
+
+    return {"news": news, "screen": screen, "events": events, "technical": technical, "signal": signal,
+            "fresh": fresh, "market": market, "calls": calls}
+
+
+def leaning(world: World, judged: dict, most: int = 3) -> tuple[list[str], list[str]]:
+    """(leaning up, leaning down): by the news, chart and group votes, then by the move since the open.
+    It says how the day has gone so far, not where a share goes next."""
+    score = {share: judged["news"][share].vote + judged["technical"][share].vote + judged["screen"][share].vote
+             for share in world.shares}
+    move = {share: bars[-1].close / bars[0].open for share, bars in world.shares.items()}
+    up = sorted((s for s in score if score[s] > 0), key=lambda s: (-score[s], -move[s], s))
+    down = sorted((s for s in score if score[s] < 0), key=lambda s: (score[s], move[s], s))
+    return up[:most], down[:most]
+
+
+def agent_lines(share: str, world: World, judged: dict, sectors: dict, limits, journal: str) -> list[tuple]:
+    """(agent, what it says) for one share that has all its bars."""
+    news, screen, events = judged["news"][share], judged["screen"][share], judged["events"][share]
+    technical, signal = judged["technical"][share], judged["signal"][share]
+    idea, risk = judged["fresh"].get(share), judged["calls"][share][2]
+    mine = (news, screen, technical, signal)
+    evidence = validation_agent(world, idea.strategy, sectors, limits) if idea else \
+        "nothing to check without an entry idea"
+    if risk is None:
+        size = "nothing to size without an entry idea"
+    elif risk.approved:
+        size = f"allows up to {risk.quantity} shares of a practice account"
+    else:
+        size = "VETO: " + "; ".join(risk.reasons)
+    return [("1 news", news.notes), ("2 screening", screen.notes), ("3 events", events.notes),
+            ("4 technical", technical.notes), ("5 signals", signal.notes), ("6 validation", (evidence,)),
+            ("7 bull", bull_agent(mine)),
+            ("8 bear", bear_agent(mine, events, idea.strategy if idea else None, judged["market"][share][0])),
+            ("9 risk", (size,)), ("10 journal", (journal,))]
+
+
 def main(arguments: Sequence[str], folder: Path | None = None, clock=lambda: datetime.now(INDIA),
          sectors: dict | None = None) -> int:
     folder = folder or data_folder()
@@ -299,20 +356,9 @@ def main(arguments: Sequence[str], folder: Path | None = None, clock=lambda: dat
     sectors = sectors if sectors is not None else read_sectors(ROOT / "config" / "nifty50" / "sectors.txt")
     limits, switch = load_limits(), KillSwitch(folder / "kill_switch.txt")
 
-    news, screen = news_agent(world), screening_agent(world)
-    events, technical = events_agent(world), technical_agent(world)
-    signal, fresh = signal_agent(world)
-    market = market_agent(world.shares)
-    calls = {}
-    for share in world.day_bars:
-        if share not in world.shares:
-            calls[share] = ("INSUFFICIENT_DATA", "a bar is missing, or it is too early", None)
-        elif world.stale:
-            calls[share] = ("INSUFFICIENT_DATA", "the bars are old", None)
-        else:
-            idea = fresh.get(share)
-            risk = risk_agent(idea, sectors.get(share), world, switch, limits) if idea else None
-            calls[share] = (*decide(news[share], technical[share], idea, risk), risk)
+    judged = judge(world, sectors, limits, switch)
+    news, screen, technical = judged["news"], judged["screen"], judged["technical"]
+    fresh, calls = judged["fresh"], judged["calls"]
 
     live = day == now.date() and timedelta() <= now - world.at <= OLD_AFTER
     if live:
@@ -331,30 +377,16 @@ def main(arguments: Sequence[str], folder: Path | None = None, clock=lambda: dat
             entry = fresh[share].strategy if share in fresh else "-"
             print(f"{share:<12}{decision:<23}{mark[news[share].vote]:<9}{mark[technical[share].vote]:<9}"
                   f"{mark[screen[share].vote]:<9}{entry}")
+        up, down = leaning(world, judged)
+        print(f"\nLeaning up:   {', '.join(up) or 'none'}\nLeaning down: {', '.join(down) or 'none'}")
         print("\nFor all ten agents on one share, add its name, such as TCS.")
         return 0
 
-    decision, reason, risk = calls[wanted]
+    decision, reason, _ = calls[wanted]
     print(f"\n{wanted}")
     if wanted in world.shares:
-        idea = fresh.get(wanted)
-        mine = (news[wanted], screen[wanted], technical[wanted], signal[wanted])
-        evidence = validation_agent(world, idea.strategy, sectors, limits) if idea else \
-            "nothing to check without an entry idea"
-        if risk is None:
-            size = "nothing to size without an entry idea"
-        elif risk.approved:
-            size = f"allows up to {risk.quantity} shares of a practice account"
-        else:
-            size = "VETO: " + "; ".join(risk.reasons)
-        lines = [("1 news", news[wanted].notes), ("2 screening", screen[wanted].notes),
-                 ("3 events", events[wanted].notes), ("4 technical", technical[wanted].notes),
-                 ("5 signals", signal[wanted].notes), ("6 validation", (evidence,)),
-                 ("7 bull", bull_agent(mine)),
-                 ("8 bear", bear_agent(mine, events[wanted], idea.strategy if idea else None, market[wanted][0])),
-                 ("9 risk", (size,)),
-                 ("10 journal", ("saved this call" if live else "not a live call, so not saved",))]
-        for name, notes in lines:
+        journal = "saved this call" if live else "not a live call, so not saved"
+        for name, notes in agent_lines(wanted, world, judged, sectors, limits, journal):
             print(f"  {name:<14}{notes[0]}")
             for note in notes[1:]:
                 print(f"  {'':<14}{note}")

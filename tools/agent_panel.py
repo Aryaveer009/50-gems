@@ -116,7 +116,7 @@ def panel(shares: Shares, at: datetime) -> list[Call]:
     calls = []
     for symbol, bars in shares.items():
         mine = {name: votes[name][symbol] for name in AGENTS}
-        recent = [idea for idea in signals(bars) if at - idea.created_at < FRESH_SIGNAL]
+        recent = [idea for idea in signals(bars, shares) if at - idea.created_at < FRESH_SIGNAL]
         entry = max(recent, key=lambda idea: idea.created_at, default=None)
         calls.append(Call(symbol, sum(vote for vote, _ in mine.values()), mine, entry))
     return sorted(calls, key=lambda call: (-call.total, call.symbol))

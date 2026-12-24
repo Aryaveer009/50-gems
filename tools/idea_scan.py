@@ -3,15 +3,15 @@
     .venv/bin/python tools/idea_scan.py              (the last day collected)
     .venv/bin/python tools/idea_scan.py 2026-12-23
 
-The three new ideas are written down in docs/request-half-a-strategies.md. None of them, and not the
+The five ideas besides the breakout are written down in docs/request-half-a-strategies.md. None of them, and not the
 breakout either, has been shown to make money. It only reads the saved bars and places no order.
 Do not change a setting because of what it shows: that spoils any later test.
 """
 
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
-from datetime import date, time
+from datetime import date, datetime, time
 from decimal import Decimal
 from pathlib import Path
 
@@ -27,6 +27,9 @@ FIRST_BAR = time(9, 15)
 ABOVE_AVERAGE_BARS = 6  # vwap_pullback
 VOLUME_TIMES = 2  # morning_high
 DROP_IN_RANGES = 2  # dip_bounce
+RISE_IN_RANGES = 3  # momentum
+STRONGEST = 3  # relative_strength
+COMPARE_AT_LEAST = 6
 
 
 def whole_from_open(bars: Sequence[Bar]) -> list[Bar]:
@@ -103,18 +106,79 @@ def dip_bounce(bars: Sequence[Bar]) -> TradeIdea | None:
     return _idea("dip_bounce", bars, "Bounced after falling far below the day's average price")
 
 
+def _rose_strongly(bars: Sequence[Bar]) -> bool:
+    usual_range = sum(bar.high - bar.low for bar in bars[-LOOKBACK - 1:-1]) / LOOKBACK
+    rise = bars[-1].close - bars[-1 - LOOKBACK].close
+    return usual_range > 0 and rise >= RISE_IN_RANGES * usual_range and bars[-1].close > bars[0].open
+
+
+def momentum(bars: Sequence[Bar]) -> TradeIdea | None:
+    if not _ready(bars) or not _rose_strongly(bars):
+        return None
+    if any(_rose_strongly(bars[:end]) for end in range(LOOKBACK + 1, len(bars))):
+        return None  # not the first time today
+    return _idea("momentum", bars, "Rose strongly over the last hour, for the first time today")
+
+
+def moves_by_time(group: Mapping[str, Sequence[Bar]]) -> dict[datetime, dict[str, Decimal]]:
+    """For each moment, how far every share with all its bars so far has moved since the open."""
+    moves: dict[datetime, dict[str, Decimal]] = {}
+    for symbol, bars in group.items():
+        whole = whole_from_open(bars)
+        for bar in whole:
+            moves.setdefault(bar.end, {})[symbol] = bar.close / whole[0].open
+    return moves
+
+
+def relative_strength(bars: Sequence[Bar], moves: Mapping) -> TradeIdea | None:
+    """`moves` comes from moves_by_time. Only the moments up to the last bar are looked at."""
+    if not _ready(bars):
+        return None
+
+    def leads(end: datetime) -> bool:
+        group = moves.get(end, {})
+        mine = group.get(bars[-1].symbol)
+        if len(group) < COMPARE_AT_LEAST or mine is None or mine <= 1:
+            return False
+        return sum(other > mine for other in group.values()) < STRONGEST
+
+    if not leads(bars[-1].end) or any(leads(bar.end) for bar in bars[LOOKBACK:-1]):
+        return None
+    return _idea("relative_strength", bars, "One of the strongest of the watched shares since the open")
+
+
+def group_strategy(days: Mapping) -> Callable:
+    """relative_strength for the history test's code, which shows a strategy one share at a time.
+    `days` is {day: {share: bars}}."""
+    worked_out: dict = {}
+
+    def strategy(bars):
+        day = bars[-1].start.astimezone(INDIA).date()
+        if day not in worked_out:
+            worked_out[day] = moves_by_time(days[day])
+        return relative_strength(bars, worked_out[day])
+
+    return strategy
+
+
 IDEAS = {
     "breakout": evaluate,
     "vwap_pullback": vwap_pullback,
     "morning_high": morning_high,
     "dip_bounce": dip_bounce,
+    "momentum": momentum,
 }
 
 
-def signals(bars: Sequence[Bar]) -> list[TradeIdea]:
-    """Every idea any strategy would have had, each seeing only the bars finished by then."""
+def signals(bars: Sequence[Bar], group: Mapping[str, Sequence[Bar]] | None = None) -> list[TradeIdea]:
+    """Every idea any strategy would have had, each seeing only the bars finished by then.
+    With `group` (the day's bars of all shares) relative_strength is included too."""
     whole = whole_from_open(bars)
-    found = [strategy(whole[:end]) for end in range(1, len(whole) + 1) for strategy in IDEAS.values()]
+    strategies = list(IDEAS.values())
+    if group:
+        moves = moves_by_time(group)
+        strategies.append(lambda seen: relative_strength(seen, moves))
+    found = [strategy(whole[:end]) for end in range(1, len(whole) + 1) for strategy in strategies]
     return [idea for idea in found if idea is not None]
 
 
@@ -136,8 +200,8 @@ def main(arguments: Sequence[str], folder: Path | None = None) -> int:
 
     print(f"{day}. PRACTICE ONLY, NOT ADVICE. No idea here has been shown to make money.")
     moves, found, short = {}, [], []
-    for symbol in store.symbols():
-        bars = store.day(symbol, day)
+    group = {symbol: store.day(symbol, day) for symbol in store.symbols()}
+    for symbol, bars in group.items():
         if not bars:
             continue
         whole = whole_from_open(bars)
@@ -146,7 +210,7 @@ def main(arguments: Sequence[str], folder: Path | None = None) -> int:
             short.append(f"{symbol}: a bar is missing, so it is not looked at {after}")
         if whole:
             moves[symbol] = whole[-1].close / whole[0].open
-        found += signals(bars)
+        found += signals(bars, group)
 
     print("\nStrongest to weakest since the open (only what happened, not what comes next):")
     print("  " + (", ".join(sorted(moves, key=moves.get, reverse=True)) or "none"))
