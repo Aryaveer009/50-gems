@@ -491,3 +491,10 @@ The made-up full day gave the same results as before.
   and started again before 09:10, so nothing was missed. After any restart the job has to be started again by hand.
 - Next: Thursday 24 December, the same way.
 
+## 24 December 2026, not clean; three strategy ideas written down
+
+- No bars in the morning: the lid was closed from 01:42 to 12:30 and the Mac slept. Clean days stay at **2 of 10**.
+- Written `docs/request-half-a-strategies.md`, a request to Half A: pullback to the day's average price, morning
+  high on heavy trading, bounce after a sharp drop. None is tested.
+- `tools/idea_scan.py` shows when each idea and the breakout would have spoken up on a collected day (names and
+  times, no prices). Practice only. Nothing in `src/` or `config/` changed.
