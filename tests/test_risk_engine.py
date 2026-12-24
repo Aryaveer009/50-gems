@@ -167,9 +167,9 @@ class SafetyChecks(Approval):
         self.assertTrue(run(now=at("2027-01-04T10:01:00+05:30")).approved)
         self.assertBlocked(run(now=at("2027-01-04T10:01:01+05:30")), "seconds old")
 
-    def test_lasting_longer_than_90_minutes(self):
-        long_idea = idea(expires_at="2027-01-04T11:31:00+05:30")
-        self.assertBlocked(run(long_idea), "90 minutes")
+    def test_lasting_longer_than_270_minutes(self):
+        long_idea = idea(expires_at="2027-01-04T14:31:00+05:30")
+        self.assertBlocked(run(long_idea), "270 minutes")
 
     def test_from_another_day(self):
         self.assertBlocked(run(now=at("2027-01-05T10:01:00+05:30")), "another day")

@@ -5,7 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from gems.risk_limits import DEFAULT_PATH, load_limits
-from gems.strategies import breakout
+from gems.strategies import breakout, breakout_15m
 
 REAL = DEFAULT_PATH.read_text(encoding="utf-8")
 
@@ -35,12 +35,13 @@ class RiskLimitsTest(unittest.TestCase):
         self.assertEqual(limits.oldest_idea_seconds, 60)
         self.assertEqual(limits.oldest_price_seconds, 10)
         self.assertEqual(limits.market_opens_at, time(9, 15))
-        self.assertEqual(limits.longest_idea_minutes, 90)
+        self.assertEqual(limits.longest_idea_minutes, 270)
         self.assertEqual(limits.sell_everything_at, time(15, 0))
 
     def test_the_strategy_uses_the_same_times(self):
         limits = load_limits()
-        self.assertEqual(breakout.TIME_LIMIT, timedelta(minutes=limits.longest_idea_minutes))
+        self.assertEqual(breakout_15m.TIME_LIMIT, timedelta(minutes=limits.longest_idea_minutes))
+        self.assertLessEqual(breakout.TIME_LIMIT, breakout_15m.TIME_LIMIT)
         self.assertEqual(breakout.SELL_EVERYTHING_AT, limits.sell_everything_at)
 
     def test_unsafe_switches_are_refused(self):

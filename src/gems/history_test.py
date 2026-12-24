@@ -16,7 +16,8 @@ from gems.bars import INDIA, Bar
 from gems.execution import Execution
 from gems.practice_broker import PracticeBroker
 from gems.risk_limits import RiskLimits
-from gems.strategies.breakout import LOOKBACK, evaluate, idea_from
+from gems.strategies.breakout import idea_from
+from gems.strategies.breakout_15m import LOOKBACK, TIME_LIMIT, candles, evaluate
 
 CAPITAL = Decimal(100000)  # a fresh account of this size every day
 Days = Mapping[date, Mapping[str, Sequence[Bar]]]  # day, then share, then its bars in order
@@ -171,10 +172,10 @@ def random_buying_runs(days: Days, real: Sequence[Result], sectors: Mapping[str,
             end = last.end.astimezone(INDIA)
             if (last.symbol, end.date(), end.strftime("%H:%M")) not in picks:
                 return None
-            before = bars[-(LOOKBACK + 1):-1]
+            before = candles(bars)[-(LOOKBACK + 1):-1]
             if len(before) < LOOKBACK:
                 return None
-            return idea_from(before, last, "random buying, for comparison")
+            return idea_from(before, last, "random buying, for comparison", TIME_LIMIT)
 
         made = run(days, sectors, limits, costs, strategy)
         trades += len(made)
