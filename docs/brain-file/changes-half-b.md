@@ -3,6 +3,9 @@
 Only Half B writes here. Newest first.
 
 ## 24 December 2026
+- **Read before downloading the history:** `docs/request-half-a-costs.md`. Costs look about 1.5 R per breakout trade. Also a first ten-agent team (`tools/agent_team.py`).
+- Proposed plan for the 10-agent system, news included (`docs/architecture.md`). Please read; it needs your agreement.
+- First agent panel (`tools/agent_panel.py`) and questions for Half A about making agents the main direction (`docs/request-half-a-agents.md`). Please answer.
 - Request to Half A with three more strategy ideas (`docs/request-half-a-strategies.md`), and a scanner for collected days (`tools/idea_scan.py`). Nothing in `src/` or `config/` changed. Please read the request.
 
 ## 23 December 2026

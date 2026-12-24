@@ -498,3 +498,10 @@ The made-up full day gave the same results as before.
   high on heavy trading, bounce after a sharp drop. None is tested.
 - `tools/idea_scan.py` shows when each idea and the breakout would have spoken up on a collected day (names and
   times, no prices). Practice only. Nothing in `src/` or `config/` changed.
+- Also wrote `tools/agent_panel.py`: four rule-based agents (chart, volume, strength, market) vote on each share, and
+  code adds the votes. Untested as a predictor; there is no news agent. Questions for Half A are in
+  `docs/request-half-a-agents.md`.
+- Wrote `docs/architecture.md`, a proposed plan for the 10-agent system and news. Not agreed, nothing new built. Next: try the Upstox news feed, if the owner says so.
+- `tools/news_fetch.py` saves Upstox news for the watched shares to `data/news.db`. The feed works with the read-only token. No sentiment yet.
+- A weekday job at 08:45 on this Mac (`gems.news.morning`, log in `data/news-fetch.log`) runs the news saver. Remove with `launchctl bootout gui/$(id -u)/gems.news.morning` and delete its file in `~/Library/LaunchAgents`.
+- `tools/agent_team.py`: ten agents, each with one job, and fixed rules that decide. Nothing is ever approved, only marked a paper candidate. Found that costs are about 1.5 R per breakout trade: see `docs/request-half-a-costs.md`.
