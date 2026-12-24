@@ -7,7 +7,7 @@ It only reads, with the same read-only token as the price collector, and saves t
 which git ignores. The headlines are for your own use: do not put them on GitHub or pass them on.
 It does not judge whether news is good or bad yet.
 
-A real run also saves public notices (tools/gov_news.py).
+A real run also saves public notices (tools/gov_news.py) and company figures (tools/company_fetch.py).
 """
 
 import json
@@ -29,6 +29,7 @@ from gems.upstox_connect import named_fetch  # noqa: E402
 from gems.upstox_prices import PriceError, load_token  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import company_fetch  # noqa: E402
 import gov_news  # noqa: E402
 
 BASE = "https://api.upstox.com/v2"
@@ -116,14 +117,19 @@ def _share_news(arguments: Sequence[str], folder: Path | None = None, fetch: Cal
 
 def main(arguments: Sequence[str], folder: Path | None = None, fetch: Callable[[str], str] | None = None,
          clock: Callable[[], datetime] = lambda: datetime.now(INDIA),
-         public: Callable[[str], bytes] | None = None) -> int:
-    """The shares' news, then the public notices. Tests that give their own `fetch` stay off the internet."""
+         public: Callable[[str], bytes] | None = None,
+         company: Callable[[Path], list[str]] | None = None) -> int:
+    """The shares' news, then the public notices and company figures. Tests that give their own `fetch` stay off the internet."""
     folder = folder or data_folder()
     public = public or (gov_news.get if fetch is None else None)
+    company = company or (company_fetch.update if fetch is None else None)
     code = _share_news(arguments, folder, fetch, clock)
     if public and code != 2:
         print("Public notices:")
         print("\n".join(gov_news.update(folder / "news.db", public, clock)))
+    if company and code != 2:
+        print("Company figures:")
+        print("\n".join(company(folder)))
     return code
 
 

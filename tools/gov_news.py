@@ -2,8 +2,9 @@
 
     .venv/bin/python tools/gov_news.py           (fetch, save, show counts)
 
-tools/news_fetch.py runs this too. Nothing about you or your shares is sent. The notices are not matched to
-shares or judged good or bad; ones that mention taxes, rates and the like are only marked for you to read.
+tools/news_fetch.py runs this too. Nothing about you or your shares is sent. The notices are not judged
+good or bad. Ones that mention taxes, rates and the like are marked, and a simple word list says which
+industry one may touch. Word lists miss things and catch wrong ones.
 The Government's feed gives no dates and only its latest 20, so some can be missed between fetches.
 """
 
@@ -30,6 +31,37 @@ FEEDS = {
 MOST_BYTES = 3_000_000
 WATCH = re.compile(r"\b(tax(es|ation)?|gst|duty|duties|tariffs?|cess|repo rate|interest rates?|monetary policy|"
                    r"inflation|bans?|banned|subsidy|subsidies)\b", re.IGNORECASE)
+
+CHANGE = re.compile(WATCH.pattern + r"|\b(amendment|rules|regulations|directions|policy|scheme|price|import|export|"
+                    r"licen[cs]e)\b", re.IGNORECASE)
+# By the sector names in config/nifty50/sectors.txt.
+INDUSTRY = {
+    "Financial Services": r"banks?|banking|nbfc|loans?|lending|repo rate|monetary policy|credit",
+    "IT": r"software|information technology|it services|h-1b|visas?",
+    "FMCG": r"tobacco|cigarettes?|fmcg|packaged food",
+    "Automobile": r"automobiles?|vehicles?|cars|auto sector|electric mobility",
+    "Oil Gas and Consumable Fuels": r"crude|petroleum|petrol|diesel|natural gas|refiner(y|ies)|windfall",
+    "Healthcare": r"pharma(ceuticals?)?|drugs?|medicines?",
+    "Telecommunication": r"telecom(munications?)?|spectrum|5g",
+    "Construction": r"infrastructure|construction|highways?|capital expenditure",
+}
+
+
+def may_touch(title: str, sector: str | None) -> bool:
+    """Does a notice about some change use this industry's words?"""
+    words = INDUSTRY.get(sector or "")
+    return bool(words and CHANGE.search(title) and re.search(rf"\b({words})\b", title, re.IGNORECASE))
+
+
+def seen(path: Path) -> list[tuple[str, str, datetime]]:
+    """Every saved notice as (source, title, when first seen)."""
+    if not path.exists():
+        return []
+    with closing(sqlite3.connect(path)) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE name = 'public'").fetchone():
+            return []
+        rows = db.execute("SELECT source, title, seen_at FROM public ORDER BY rowid").fetchall()
+    return [(source, title, datetime.fromisoformat(when)) for source, title, when in rows]
 
 
 def get(url: str) -> bytes:

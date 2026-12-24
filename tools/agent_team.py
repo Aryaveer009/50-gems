@@ -15,7 +15,7 @@ import sqlite3
 import sys
 from collections.abc import Sequence
 from contextlib import closing
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -26,6 +26,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from agent_panel import (LAST_BAR_ENDS, OLD_AFTER, chart_agent, market_agent,  # noqa: E402
                          strength_agent, usable, volume_agent)
+import company_fetch  # noqa: E402
+import gov_news  # noqa: E402
 from idea_scan import IDEAS, group_strategy, signals, whole_from_open  # noqa: E402
 from indicators import readings  # noqa: E402
 
@@ -65,6 +67,8 @@ class World:
     earlier: dict  # earlier day: share: bars
     news: list  # (share, headline and summary, published, seen)
     stale: bool
+    company: dict = field(default_factory=dict)  # share: its yearly figures
+    notices: list = field(default_factory=list)  # (source, title, seen), Government, RBI and SEBI
 
 
 def _words(text: str) -> set[str]:
@@ -109,8 +113,31 @@ def screening_agent(world: World) -> dict[str, Report]:
     return reports
 
 
-def events_agent(world: World) -> dict[str, Report]:
-    """Results dates, dividends, mergers. Company figures (profit, debt) are not covered yet."""
+def company_lines(facts: dict | None, sector: str | None) -> list[str]:
+    if not facts:
+        return ["no company figures had been saved by this time"]
+    lines = []
+    changes = [f"{name} {facts[name + '_change']}" for name in ("revenue", "profit") if facts.get(name + "_change")]
+    if changes:
+        lines.append(f"year to {facts['period']}: " + ", ".join(changes))
+    if facts.get("ratios"):
+        lines.append(", ".join(f"{name} {own} (sector {group})" for name, (own, group) in facts["ratios"].items()))
+    if "owes_percent" in facts:
+        usual = " (normal for a bank or lender)" if sector == "Financial Services" else ""
+        lines.append(f"owes {facts['owes_percent']}% of what it owns{usual}")
+    return lines
+
+
+def notices_for(world: World, sector: str | None) -> list[str]:
+    """Public notices first seen in the last two days that may touch this industry."""
+    return [f"{source}: {title}" for source, title, when in world.notices
+            if when <= world.at and world.at - when <= timedelta(hours=NEWS_HOURS)
+            and gov_news.may_touch(title, sector)]
+
+
+def events_agent(world: World, sectors: dict | None = None) -> dict[str, Report]:
+    """Company events in the headlines, the company's yearly figures, and public notices.
+    None of it votes: it is background, not a signal for today."""
     reports = {}
     for share in world.shares:
         found = set()
@@ -118,7 +145,11 @@ def events_agent(world: World) -> dict[str, Report]:
             found |= _words(text) & EVENTS
         note = (f"in this week's headlines: {', '.join(sorted(found))}. Check the date before buying"
                 if found else "no company event seen in this week's headlines")
-        reports[share] = Report(0, (note,))
+        sector = (sectors or {}).get(share)
+        notes = [note, *company_lines(world.company.get(share), sector)]
+        notices = notices_for(world, sector)
+        notes += [f"may touch this industry: {text}" for text in notices[-3:]]
+        reports[share] = Report(0, tuple(notes))
     return reports
 
 
@@ -170,11 +201,12 @@ def validation_agent(world: World, strategy: str, sectors: dict, limits) -> str:
 AGAINST_THE_FALL = ("dip_bounce", "zscore_reversion")  # ideas that buy after a fall, so the chart is down
 
 
-def bull_agent(reports: Sequence[Report]) -> tuple[str, ...]:
-    return tuple(note for report in reports if report.vote > 0 for note in report.notes) or ("nothing",)
+def bull_agent(reports: Sequence[Report], extra: Sequence[str] = ()) -> tuple[str, ...]:
+    return tuple(note for report in reports if report.vote > 0 for note in report.notes) + tuple(extra) or ("nothing",)
 
 
-def bear_agent(reports: Sequence[Report], events: Report, strategy: str | None, market: int) -> tuple[str, ...]:
+def bear_agent(reports: Sequence[Report], events: Report, strategy: str | None, market: int,
+               extra: Sequence[str] = ()) -> tuple[str, ...]:
     against = [note for report in reports if report.vote < 0 for note in report.notes]
     if market < 0:
         against.append("most watched shares are falling")
@@ -182,6 +214,7 @@ def bear_agent(reports: Sequence[Report], events: Report, strategy: str | None, 
         against.append("a company event is in the news")
     if strategy in AGAINST_THE_FALL:
         against.append("this idea buys against a fall")
+    against += extra
     against.append("no strategy has passed its test")
     return tuple(against)
 
@@ -269,13 +302,14 @@ def look(folder: Path, day: date, asked: time | None, now: datetime) -> World:
             if complete:
                 earlier[past] = complete
     stale = day == now.date() and now.time() < time(15, 10) and now - at > OLD_AFTER
-    return World(day, at, day_bars, usable(day_bars, at), earlier, read_news(folder / "news.db"), stale)
+    return World(day, at, day_bars, usable(day_bars, at), earlier, read_news(folder / "news.db"), stale,
+                 company_fetch.read(folder / "company.db", at), gov_news.seen(folder / "news.db"))
 
 
 def judge(world: World, sectors: dict, limits, switch: KillSwitch) -> dict:
     """Every agent's report on every share, and what the fixed rules decide."""
     news, screen = news_agent(world), screening_agent(world)
-    events, technical = events_agent(world), technical_agent(world)
+    events, technical = events_agent(world, sectors), technical_agent(world)
     signal, fresh = signal_agent(world)
     market = market_agent(world.shares)
     calls = {}
@@ -318,10 +352,15 @@ def agent_lines(share: str, world: World, judged: dict, sectors: dict, limits, j
         size = f"allows up to {risk.quantity} shares of a practice account"
     else:
         size = "VETO: " + "; ".join(risk.reasons)
+    facts = world.company.get(share) or {}
+    good = ["latest yearly profit rose"] if facts.get("profit_rose") is True else []
+    bad = ["latest yearly profit fell"] if facts.get("profit_rose") is False else []
+    if notices_for(world, sectors.get(share)):
+        bad.append("a government or regulator notice may touch this industry")
     return [("1 news", news.notes), ("2 screening", screen.notes), ("3 events", events.notes),
             ("4 technical", technical.notes), ("5 signals", signal.notes), ("6 validation", (evidence,)),
-            ("7 bull", bull_agent(mine)),
-            ("8 bear", bear_agent(mine, events, idea.strategy if idea else None, judged["market"][share][0])),
+            ("7 bull", bull_agent(mine, good)),
+            ("8 bear", bear_agent(mine, events, idea.strategy if idea else None, judged["market"][share][0], bad)),
             ("9 risk", (size,)), ("10 journal", (journal,))]
 
 
