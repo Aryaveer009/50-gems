@@ -201,11 +201,16 @@ def replay(folder: Path, sectors: dict | None = None) -> list[str]:
     return lines
 
 
+def recorded(folder: Path) -> list[dict]:
+    """The finished practice trades, oldest first. Looking creates nothing."""
+    path = folder / "practice.db"
+    return [t for t in (Store(path).finished_trades() if path.exists() else []) if "r_after_costs" in t]
+
+
 def review(folder: Path) -> list[str]:
     days_file = folder / "practice-days.txt"
     days = len(set(days_file.read_text(encoding="utf-8").split())) if days_file.exists() else 0
-    path = folder / "practice.db"
-    trades = [t for t in (Store(path).finished_trades() if path.exists() else []) if "r_after_costs" in t]
+    trades = recorded(folder)
     lines = [f"Practice days: {days} of the {DAYS_WANTED} needed. Trades: {len(trades)} of {TRADES_WANTED}."]
     if trades:
         results = [Decimal(t["r_after_costs"]) for t in trades]

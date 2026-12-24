@@ -1,10 +1,10 @@
-# Request to Half A: five more strategy ideas
+# Request to Half A: seven more strategy ideas
 
 **Status: draft by Half B, 24 December 2026. Not part of the history test. Nothing has been tested and nothing is
 shown to make money.** No file in `src/` or `config/` changes, so the freeze is not touched. The code is in
 `tools/idea_scan.py`, only so we can see when each idea would have spoken up.
 
-Written before any result, in the format of `docs/strategy-recipe.md`. All five buy only and use only the same
+Written before any result, in the format of `docs/strategy-recipe.md`. All seven buy only and use only the same
 day's bars (of one share, except `relative_strength`, which compares the watched shares), and leave a trade exactly as the breakout does (stop 1.5 times the average bar range,
 target 2 times the stop, out within 90 minutes), so only the moment of buying differs. They need at least 13
 bars, so nothing before 10:20. A missing bar stops an idea for that share for the rest of the day.
@@ -67,9 +67,33 @@ It is close to the breakout. If both mostly give the same trades, keep only one.
 
 The history test shows a strategy one share at a time, so this one would need a change to it.
 
+## 6. Moving average crossing (`ma_cross`)
+
+| | |
+|---|---|
+| Why it should work (a guess) | When the recent average price passes the longer one, a new rise may be starting. |
+| Fixed logic | The first time today that the 9-bar exponential average of closing prices moves above the 21-bar one. |
+| Settings | 9 and 21 bars, the usual pair. One value each. |
+| Tries | 1 |
+| When not to trade it | A bar missing. In a day with no direction the averages cross back and forth. |
+
+Needs 22 bars, so nothing before 11:05.
+
+## 7. Return from an unusual low (`zscore_reversion`)
+
+| | |
+|---|---|
+| Why it should work (a guess) | A price far below its recent average for how much it usually moves may come part of the way back. |
+| Fixed logic | The first time today that a bar closed more than 2 standard deviations below its 20-bar average, and the next bar closes back above that line. |
+| Settings | 20 bars, 2 standard deviations. One value each. |
+| Tries | 1 |
+| When not to trade it | A bar missing, or bad news. There is no trend filter yet, so it can buy into a long fall. |
+
+Needs 21 bars, so nothing before 11:00.
+
 ## What we ask Half A
 
 1. Do not add these to the first history test. It tests the breakout alone, as agreed.
-2. Try them on the learning years (2022 and 2023) only. Each is one more try, six in all.
+2. Try them on the learning years (2022 and 2023) only. Each is one more try, eight in all.
 3. Before any of them is judged on 2024 to 2026, agree a harder pass rule, because more tries make a lucky result
    more likely. Practice trading on new days is the other fair check.

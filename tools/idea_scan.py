@@ -3,7 +3,7 @@
     .venv/bin/python tools/idea_scan.py              (the last day collected)
     .venv/bin/python tools/idea_scan.py 2026-12-23
 
-The five ideas besides the breakout are written down in docs/request-half-a-strategies.md. None of them, and not the
+The seven ideas besides the breakout are written down in docs/request-half-a-strategies.md. None of them, and not the
 breakout either, has been shown to make money. It only reads the saved bars and places no order.
 Do not change a setting because of what it shows: that spoils any later test.
 """
@@ -23,6 +23,9 @@ from gems.kill_switch import data_folder  # noqa: E402
 from gems.strategies.breakout import LOOKBACK, evaluate, idea_from  # noqa: E402
 from gems.trade_idea import TradeIdea  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from indicators import bollinger, ema  # noqa: E402
+
 FIRST_BAR = time(9, 15)
 ABOVE_AVERAGE_BARS = 6  # vwap_pullback
 VOLUME_TIMES = 2  # morning_high
@@ -30,6 +33,8 @@ DROP_IN_RANGES = 2  # dip_bounce
 RISE_IN_RANGES = 3  # momentum
 STRONGEST = 3  # relative_strength
 COMPARE_AT_LEAST = 6
+FAST, SLOW = 9, 21  # ma_cross
+BAND_BARS, BAND_WIDTH = 20, 2.0  # zscore_reversion
 
 
 def whole_from_open(bars: Sequence[Bar]) -> list[Bar]:
@@ -161,12 +166,42 @@ def group_strategy(days: Mapping) -> Callable:
     return strategy
 
 
+def _crossed_up(closes: Sequence[float]) -> bool:
+    return (ema(closes[:-1], FAST) <= ema(closes[:-1], SLOW)) and ema(closes, FAST) > ema(closes, SLOW)
+
+
+def ma_cross(bars: Sequence[Bar]) -> TradeIdea | None:
+    if len(bars) <= SLOW or not _ready(bars):
+        return None
+    closes = [float(bar.close) for bar in bars]
+    if not _crossed_up(closes) or any(_crossed_up(closes[:end]) for end in range(SLOW + 1, len(closes))):
+        return None
+    return _idea("ma_cross", bars, "The 9-bar average moved above the 21-bar average, first time today")
+
+
+def _back_from_low(closes: Sequence[float]) -> bool:
+    before, now = bollinger(closes[:-1], BAND_BARS, BAND_WIDTH), bollinger(closes, BAND_BARS, BAND_WIDTH)
+    return closes[-2] < before[0] and closes[-1] > now[0]
+
+
+def zscore_reversion(bars: Sequence[Bar]) -> TradeIdea | None:
+    if len(bars) <= BAND_BARS or not _ready(bars):
+        return None
+    closes = [float(bar.close) for bar in bars]
+    if not _back_from_low(closes) or any(_back_from_low(closes[:end])
+                                         for end in range(BAND_BARS + 1, len(closes))):
+        return None
+    return _idea("zscore_reversion", bars, "Came back from an unusually low price, first time today")
+
+
 IDEAS = {
     "breakout": evaluate,
     "vwap_pullback": vwap_pullback,
     "morning_high": morning_high,
     "dip_bounce": dip_bounce,
     "momentum": momentum,
+    "ma_cross": ma_cross,
+    "zscore_reversion": zscore_reversion,
 }
 
 

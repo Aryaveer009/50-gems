@@ -111,6 +111,35 @@ class RelativeStrengthTest(unittest.TestCase):
         self.assertIsNotNone(self.found(shares(6, rows), 13))
 
 
+def closing(*closes):
+    """A day whose bars close at these prices, each 0.40 above and below."""
+    return day(*[(f"{c:.2f}", f"{c + 0.4:.2f}", f"{c - 0.4:.2f}", f"{c:.2f}") for c in closes])
+
+
+class CrossTest(unittest.TestCase):
+    FALL_THEN_RISE = [100 - i * 0.1 for i in range(25)] + [97.6 + i for i in range(1, 6)]
+
+    def test_the_fast_average_passing_the_slow_counts_once(self):
+        bars = closing(*self.FALL_THEN_RISE)
+        found = [end for end in range(1, len(bars) + 1) if idea_scan.ma_cross(bars[:end])]
+        self.assertEqual(len(found), 1, found)
+        self.assertEqual(idea_scan.ma_cross(bars[:found[0]]).strategy, "ma_cross")
+
+    def test_a_steady_fall_never_crosses(self):
+        bars = closing(*[100 - i * 0.1 for i in range(40)])
+        self.assertFalse(any(idea_scan.ma_cross(bars[:end]) for end in range(1, 41)))
+
+
+class UnusualLowTest(unittest.TestCase):
+    def test_a_drop_and_a_return(self):
+        closes = [100.0, 100.2] * 12 + [97.0, 99.9]
+        self.assertIsNone(idea_scan.zscore_reversion(closing(*closes[:-1])))
+        self.assertEqual(idea_scan.zscore_reversion(closing(*closes)).strategy, "zscore_reversion")
+
+    def test_an_ordinary_dip_is_not_enough(self):
+        self.assertIsNone(idea_scan.zscore_reversion(closing(*[100.0, 100.2] * 12, 100.0, 100.2)))
+
+
 class GapTest(unittest.TestCase):
     def test_a_missing_bar_stops_every_new_idea(self):
         bars = day(*RISING, TOUCH)

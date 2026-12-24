@@ -167,6 +167,9 @@ def validation_agent(world: World, strategy: str, sectors: dict, limits) -> str:
 
 # Agents 7 and 8 argue the two sides. They only repeat what the others found.
 
+AGAINST_THE_FALL = ("dip_bounce", "zscore_reversion")  # ideas that buy after a fall, so the chart is down
+
+
 def bull_agent(reports: Sequence[Report]) -> tuple[str, ...]:
     return tuple(note for report in reports if report.vote > 0 for note in report.notes) or ("nothing",)
 
@@ -177,7 +180,7 @@ def bear_agent(reports: Sequence[Report], events: Report, strategy: str | None, 
         against.append("most watched shares are falling")
     if not events.notes[0].startswith("no company event"):
         against.append("a company event is in the news")
-    if strategy == "dip_bounce":
+    if strategy in AGAINST_THE_FALL:
         against.append("this idea buys against a fall")
     against.append("no strategy has passed its test")
     return tuple(against)
@@ -200,7 +203,7 @@ def decide(news: Report, technical: Report, idea, risk) -> tuple[str, str]:
     """The fixed rules. No agent can talk its way past them."""
     if news.vote < 0:
         return "REJECTED", "the news sounds bad"
-    if technical.vote < 0 and (idea is None or idea.strategy != "dip_bounce"):
+    if technical.vote < 0 and (idea is None or idea.strategy not in AGAINST_THE_FALL):
         return "REJECTED", "the chart points down"
     if idea is None:
         return "WAIT_FOR_CONFIRMATION", "no entry idea on this bar"
@@ -241,6 +244,8 @@ def read_news(path: Path) -> list[tuple]:
     if not path.exists():
         return []
     with closing(sqlite3.connect(path)) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE name = 'news'").fetchone():
+            return []  # only public notices have been saved so far
         rows = db.execute("SELECT symbol, heading || ' ' || summary, published_at, seen_at FROM news").fetchall()
     return [(s, text, datetime.fromisoformat(published), datetime.fromisoformat(seen))
             for s, text, published, seen in rows]

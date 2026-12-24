@@ -6,6 +6,8 @@
 It only reads, with the same read-only token as the price collector, and saves to data/news.db,
 which git ignores. The headlines are for your own use: do not put them on GitHub or pass them on.
 It does not judge whether news is good or bad yet.
+
+A real run also saves public notices (tools/gov_news.py).
 """
 
 import json
@@ -25,6 +27,9 @@ from gems.collect_day import read_watch  # noqa: E402
 from gems.kill_switch import data_folder  # noqa: E402
 from gems.upstox_connect import named_fetch  # noqa: E402
 from gems.upstox_prices import PriceError, load_token  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gov_news  # noqa: E402
 
 BASE = "https://api.upstox.com/v2"
 PER_CALL = 30  # Upstox's limit on shares in one request
@@ -84,7 +89,7 @@ def _plain(text: str) -> str:
     return "".join(character if character.isprintable() else " " for character in text)
 
 
-def main(arguments: Sequence[str], folder: Path | None = None, fetch: Callable[[str], str] | None = None,
+def _share_news(arguments: Sequence[str], folder: Path | None = None, fetch: Callable[[str], str] | None = None,
          clock: Callable[[], datetime] = lambda: datetime.now(INDIA)) -> int:
     if [word for word in arguments if word != "--show"]:
         print("The only word this takes is --show.")
@@ -107,6 +112,19 @@ def main(arguments: Sequence[str], folder: Path | None = None, fetch: Callable[[
         for _, share, heading, _, published in sorted(rows, key=lambda row: row[4], reverse=True):
             print(f"{datetime.fromisoformat(published):%d %b %H:%M}  {share:<12} {_plain(heading)}")
     return 0
+
+
+def main(arguments: Sequence[str], folder: Path | None = None, fetch: Callable[[str], str] | None = None,
+         clock: Callable[[], datetime] = lambda: datetime.now(INDIA),
+         public: Callable[[str], bytes] | None = None) -> int:
+    """The shares' news, then the public notices. Tests that give their own `fetch` stay off the internet."""
+    folder = folder or data_folder()
+    public = public or (gov_news.get if fetch is None else None)
+    code = _share_news(arguments, folder, fetch, clock)
+    if public and code != 2:
+        print("Public notices:")
+        print("\n".join(gov_news.update(folder / "news.db", public, clock)))
+    return code
 
 
 if __name__ == "__main__":
