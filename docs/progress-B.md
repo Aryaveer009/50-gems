@@ -491,3 +491,9 @@ The made-up full day gave the same results as before.
   and started again before 09:10, so nothing was missed. After any restart the job has to be started again by hand.
 - Next: Thursday 24 December, the same way.
 
+
+## 24 December 2026, 15-minute breakout (proposed, needs Half A)
+
+- Half B's owner asked for it, as Half A is busy. It changes Half A's history test and `config/risk.yaml`, so it
+  is a pull request that waits for Half A's approval. Nothing was downloaded and it was not run on real history.
+- Still on 5-minute candles: the practice screen, `live.py` and the trial tools.
