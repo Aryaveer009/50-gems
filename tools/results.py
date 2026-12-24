@@ -3,7 +3,7 @@
     .venv/bin/python tools/results.py
 
 Only days and shares with every bar from 09:15 to 15:05 are used, and the first such day only ranks the
-shares. This is not the history test. A few days prove nothing, and picking the best of eight on a few days
+shares. This is not the history test. A few days prove nothing, and picking the best of nine on a few days
 mostly picks the luckiest one.
 
 Sharpe and Sortino are per trade, not yearly. The losing-streak test draws trades at random from the ones
@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tools"))
 
 from agent_panel import LAST_BAR_ENDS  # noqa: E402
-from idea_scan import IDEAS, group_strategy, whole_from_open  # noqa: E402
+from idea_scan import IDEAS, NEEDS_DAYS, rule_for, whole_from_open  # noqa: E402
 
 from gems import history_test  # noqa: E402
 from gems.bar_store import BarStore  # noqa: E402
@@ -111,7 +111,8 @@ def compare(folder: Path, sectors: dict | None = None) -> list[dict]:
     limits = load_limits()
     charges = history_test.upstox_intraday_costs(Decimal("0.05"))
     rows = []
-    for name, rule in {**IDEAS, "relative_strength": group_strategy(days)}.items():
+    for name in [*IDEAS, *NEEDS_DAYS]:
+        rule = rule_for(name, days)
         after = measures(history_test.run(days, sectors, limits, charges, rule))
         before = measures(history_test.run(days, sectors, limits, FREE, rule))
         rows.append({"algorithm": name, "days": len(days) - 1, "before_costs": before["average"], **after})

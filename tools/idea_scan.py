@@ -3,7 +3,7 @@
     .venv/bin/python tools/idea_scan.py              (the last day collected)
     .venv/bin/python tools/idea_scan.py 2026-12-23
 
-The seven ideas besides the breakout are written down in docs/request-half-a-strategies.md. None of them, and not the
+The eight ideas besides the breakout are written down in docs/request-half-a-strategies.md. None of them, and not the
 breakout either, has been shown to make money. It only reads the saved bars and places no order.
 Do not change a setting because of what it shows: that spoils any later test.
 """
@@ -11,7 +11,7 @@ Do not change a setting because of what it shows: that spoils any later test.
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from indicators import bollinger, ema  # noqa: E402
 
 FIRST_BAR = time(9, 15)
+LAST_BAR_ENDS = time(15, 5)  # a day with bars up to here is whole enough to take its high from
 ABOVE_AVERAGE_BARS = 6  # vwap_pullback
 VOLUME_TIMES = 2  # morning_high
 DROP_IN_RANGES = 2  # dip_bounce
@@ -194,6 +195,34 @@ def zscore_reversion(bars: Sequence[Bar]) -> TradeIdea | None:
     return _idea("zscore_reversion", bars, "Came back from an unusually low price, first time today")
 
 
+def day_before_high(days: Mapping, day: date, symbol: str) -> Decimal | None:
+    """The highest price of the previous weekday, or None if that day is not whole in `days`
+    ({day: {share: bars}}). After a holiday or a lost day this says nothing rather than use an older day."""
+    before = day - timedelta(days=3 if day.weekday() == 0 else 1)
+    bars = whole_from_open(days.get(before, {}).get(symbol, ()))
+    if not bars or bars[-1].end.astimezone(INDIA).time() < LAST_BAR_ENDS:
+        return None
+    return max(bar.high for bar in bars)
+
+
+def yesterdays_high(bars: Sequence[Bar], level: Decimal | None) -> TradeIdea | None:
+    """`level` comes from day_before_high."""
+    if level is None or not _ready(bars) or bars[0].open >= level:
+        return None
+    if bars[-1].close <= level or any(bar.close > level for bar in bars[:-1]):
+        return None  # not above it, or not the first time
+    return _idea("yesterdays_high", bars, "First close above yesterday's highest price")
+
+
+def yesterday_strategy(days: Mapping) -> Callable:
+    """yesterdays_high for code that shows a strategy only the day's bars of one share."""
+    def strategy(bars):
+        day = bars[-1].start.astimezone(INDIA).date()
+        return yesterdays_high(bars, day_before_high(days, day, bars[-1].symbol))
+
+    return strategy
+
+
 IDEAS = {
     "breakout": evaluate,
     "vwap_pullback": vwap_pullback,
@@ -205,14 +234,27 @@ IDEAS = {
 }
 
 
-def signals(bars: Sequence[Bar], group: Mapping[str, Sequence[Bar]] | None = None) -> list[TradeIdea]:
+# These two need more than one share's bars of today, so they are made from the saved days.
+NEEDS_DAYS = {"relative_strength": group_strategy, "yesterdays_high": yesterday_strategy}
+
+
+def rule_for(name: str, days: Mapping) -> Callable:
+    """Any idea as a function of one share's bars so far. `days` is {day: {share: bars}}."""
+    return IDEAS.get(name) or NEEDS_DAYS[name](days)
+
+
+def signals(bars: Sequence[Bar], group: Mapping[str, Sequence[Bar]] | None = None,
+            earlier: Mapping | None = None) -> list[TradeIdea]:
     """Every idea any strategy would have had, each seeing only the bars finished by then.
-    With `group` (the day's bars of all shares) relative_strength is included too."""
+    With `group` (today's bars of all shares) relative_strength is included, and with `earlier`
+    ({day: {share: bars}} of past days) yesterdays_high."""
     whole = whole_from_open(bars)
     strategies = list(IDEAS.values())
     if group:
         moves = moves_by_time(group)
         strategies.append(lambda seen: relative_strength(seen, moves))
+    if earlier:
+        strategies.append(yesterday_strategy(earlier))
     found = [strategy(whole[:end]) for end in range(1, len(whole) + 1) for strategy in strategies]
     return [idea for idea in found if idea is not None]
 
@@ -236,6 +278,7 @@ def main(arguments: Sequence[str], folder: Path | None = None) -> int:
     print(f"{day}. PRACTICE ONLY, NOT ADVICE. No idea here has been shown to make money.")
     moves, found, short = {}, [], []
     group = {symbol: store.day(symbol, day) for symbol in store.symbols()}
+    earlier = {past: {symbol: store.day(symbol, past) for symbol in store.symbols()} for past in days if past < day}
     for symbol, bars in group.items():
         if not bars:
             continue
@@ -245,7 +288,7 @@ def main(arguments: Sequence[str], folder: Path | None = None) -> int:
             short.append(f"{symbol}: a bar is missing, so it is not looked at {after}")
         if whole:
             moves[symbol] = whole[-1].close / whole[0].open
-        found += signals(bars, group)
+        found += signals(bars, group, earlier)
 
     print("\nStrongest to weakest since the open (only what happened, not what comes next):")
     print("  " + (", ".join(sorted(moves, key=moves.get, reverse=True)) or "none"))

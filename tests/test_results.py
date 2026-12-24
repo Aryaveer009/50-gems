@@ -64,7 +64,7 @@ class Compare(unittest.TestCase):
             rows = results.compare(Path(folder), {"AAA": "one"})
         by_name = {row["algorithm"]: row for row in rows}
         self.assertEqual(set(by_name), {"breakout", "vwap_pullback", "morning_high", "dip_bounce", "momentum",
-                                        "ma_cross", "zscore_reversion", "relative_strength"})
+                                        "ma_cross", "zscore_reversion", "relative_strength", "yesterdays_high"})
         breakout = by_name["breakout"]
         self.assertEqual(breakout["trades"], 1)
         self.assertLess(breakout["average"], breakout["before_costs"])

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -138,6 +138,29 @@ class UnusualLowTest(unittest.TestCase):
 
     def test_an_ordinary_dip_is_not_enough(self):
         self.assertIsNone(idea_scan.zscore_reversion(closing(*[100.0, 100.2] * 12, 100.0, 100.2)))
+
+
+class YesterdaysHighTest(unittest.TestCase):
+    def test_the_first_close_above_it_counts_once(self):
+        level = Decimal("100.60")
+        bars = day(*[QUIET] * 12, BREAK)
+        self.assertEqual(idea_scan.yesterdays_high(bars, level).strategy, "yesterdays_high")
+        again = day(*[QUIET] * 12, BREAK, ("100.90", "102.00", "100.80", "101.90"))
+        self.assertIsNone(idea_scan.yesterdays_high(again, level))
+
+    def test_no_level_or_an_open_above_it_gives_nothing(self):
+        bars = day(*[QUIET] * 12, BREAK)
+        self.assertIsNone(idea_scan.yesterdays_high(bars, None))
+        self.assertIsNone(idea_scan.yesterdays_high(bars, Decimal("99.00")))
+
+    def test_only_the_previous_weekday_counts(self):
+        whole = day(*[QUIET] * 70)
+        monday = OPENING.date()
+        self.assertEqual(monday.weekday(), 0)
+        friday, thursday = monday - timedelta(days=3), monday - timedelta(days=4)
+        self.assertEqual(idea_scan.day_before_high({friday: {"SAMPLE": whole}}, monday, "SAMPLE"), Decimal("100.40"))
+        self.assertIsNone(idea_scan.day_before_high({thursday: {"SAMPLE": whole}}, monday, "SAMPLE"))
+        self.assertIsNone(idea_scan.day_before_high({friday: {"SAMPLE": whole[:40]}}, monday, "SAMPLE"))
 
 
 class GapTest(unittest.TestCase):

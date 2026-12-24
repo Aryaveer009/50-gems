@@ -28,7 +28,7 @@ from agent_panel import (LAST_BAR_ENDS, OLD_AFTER, chart_agent, market_agent,  #
                          strength_agent, usable, volume_agent)
 import company_fetch  # noqa: E402
 import gov_news  # noqa: E402
-from idea_scan import IDEAS, group_strategy, signals, whole_from_open  # noqa: E402
+from idea_scan import rule_for, signals, whole_from_open  # noqa: E402
 from indicators import readings  # noqa: E402
 
 from gems import history_test, risk_engine  # noqa: E402
@@ -169,7 +169,7 @@ def signal_agent(world: World) -> tuple[dict[str, Report], dict]:
     """Which entry idea spoke on the bar that just ended? Older ones are too late to act on."""
     reports, fresh = {}, {}
     for share, bars in world.shares.items():
-        found = signals(bars, world.shares)
+        found = signals(bars, world.shares, world.earlier)
         now = [idea for idea in found if idea.created_at == bars[-1].end]
         if now:
             fresh[share] = now[0]
@@ -188,8 +188,7 @@ def validation_agent(world: World, strategy: str, sectors: dict, limits) -> str:
     if len(world.earlier) < 2:
         return f"INSUFFICIENT_EVIDENCE: {strategy} has too few saved days to try it on"
     costs = history_test.upstox_intraday_costs(SLIPPAGE)
-    rule = IDEAS.get(strategy) or group_strategy(world.earlier)
-    trades = history_test.run(world.earlier, sectors, limits, costs, rule)
+    trades = history_test.run(world.earlier, sectors, limits, costs, rule_for(strategy, world.earlier))
     average = sum(t.r for t in trades) / len(trades) if trades else Decimal(0)
     verdict = "FAIL" if len(trades) >= ENOUGH_TRADES and average <= 0 else "INSUFFICIENT_EVIDENCE"
     return (f"{verdict}: {strategy} made {len(trades)} practice trades (earlier days: {len(world.earlier) - 1}), "

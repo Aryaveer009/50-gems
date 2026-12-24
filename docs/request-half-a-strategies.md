@@ -1,10 +1,10 @@
-# Request to Half A: seven more strategy ideas
+# Request to Half A: eight more strategy ideas
 
 **Status: draft by Half B, 24 December 2026. Not part of the history test. Nothing has been tested and nothing is
 shown to make money.** No file in `src/` or `config/` changes, so the freeze is not touched. The code is in
 `tools/idea_scan.py`, only so we can see when each idea would have spoken up.
 
-Written before any result, in the format of `docs/strategy-recipe.md`. All seven buy only and use only the same
+Written before any result, in the format of `docs/strategy-recipe.md`. All eight buy only. `yesterdays_high` also needs the day before. The others use only the same
 day's bars (of one share, except `relative_strength`, which compares the watched shares), and leave a trade exactly as the breakout does (stop 1.5 times the average bar range,
 target 2 times the stop, out within 90 minutes), so only the moment of buying differs. They need at least 13
 bars, so nothing before 10:20. A missing bar stops an idea for that share for the rest of the day.
@@ -91,9 +91,26 @@ Needs 22 bars, so nothing before 11:05.
 
 Needs 21 bars, so nothing before 11:00.
 
+## 8. Above yesterday's high (`yesterdays_high`)
+
+| | |
+|---|---|
+| Why it should work (a guess) | Many traders watch the previous day's highest price. Passing it may bring in more buyers. |
+| Fixed logic | Today opened below the previous day's highest price, and this is the first bar today to close above it. |
+| Settings | None. |
+| Tries | 1 |
+| When not to trade it | A bar missing, today or the day before. |
+
+The idea follows the pivot points in John Murphy's *Technical Analysis of the Financial Markets*, made simpler. The
+book puts the stop under the day's low; here the stop, target and time limit are the same as the other ideas, so only
+the moment of buying differs. Nothing is said before 10:20, so an earlier break is missed.
+
+"The day before" is the previous weekday with all its saved bars. After a holiday or a lost day it says nothing,
+rather than use an older day. With a full market calendar it could use the previous trading day.
+
 ## What we ask Half A
 
 1. Do not add these to the first history test. It tests the breakout alone, as agreed.
-2. Try them on the learning years (2022 and 2023) only. Each is one more try, eight in all.
+2. Try them on the learning years (2022 and 2023) only. Each is one more try, nine in all.
 3. Before any of them is judged on 2024 to 2026, agree a harder pass rule, because more tries make a lucky result
    more likely. Practice trading on new days is the other fair check.
