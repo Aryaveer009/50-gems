@@ -505,3 +505,5 @@ The made-up full day gave the same results as before.
 - `tools/news_fetch.py` saves Upstox news for the watched shares to `data/news.db`. The feed works with the read-only token. No sentiment yet.
 - A weekday job at 08:45 on this Mac (`gems.news.morning`, log in `data/news-fetch.log`) runs the news saver. Remove with `launchctl bootout gui/$(id -u)/gems.news.morning` and delete its file in `~/Library/LaunchAgents`.
 - `tools/agent_team.py`: ten agents, each with one job, and fixed rules that decide. Nothing is ever approved, only marked a paper candidate. Found that costs are about 1.5 R per breakout trade: see `docs/request-half-a-costs.md`.
+- A weekday job (`gems.agents.market`, log in `data/agent-team.log`) runs the agents every 5 minutes from 10:21 to 15:06, so live calls are saved. It needs price collection running. Remove with `launchctl bootout gui/$(id -u)/gems.agents.market` and delete its file in `~/Library/LaunchAgents`.
+- Turned on the 09:00 weekday start for price collection (`src/gems/schedule.py on`). Turn it off with `python src/gems/schedule.py off`.

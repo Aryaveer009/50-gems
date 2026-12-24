@@ -26,3 +26,21 @@ After the download no rule or setting can change (section 2 of the test rules).
    on the learning years only, never from the judged years.
 
 Half B can redo the measurement with any settings you name.
+
+## Longer candles cost much less, in R
+
+Cost arithmetic only, on the same December bars grouped into longer candles. Stop taken as 1.5 times the typical
+candle range. No signals or outcomes were looked at.
+
+| Candle | Typical stop | Cost per trade | Hit rate to break even at a 2 R target |
+|---|---|---|---|
+| 5 min | 0.24% | 1.6 R | 85% |
+| 10 min | 0.34% | 1.1 R | 70% |
+| 15 min | 0.42% | 0.9 R | 63% |
+| 30 min | 0.62% | 0.6 R | 53% |
+| 60 min | 0.97% | 0.4 R | 46% |
+
+Longer candles also need a longer time limit than 90 minutes, and a 2 R target is reached less often before 15:00.
+So this does not show that any version makes money. Upstox has all minute candles only from January 2022
+([historical candles](https://upstox.com/developer/api-documentation/v3/get-historical-candle-data)), so longer ones do not give more years. Daily candles go back to 2000, but they suit holding overnight,
+which the plan does not do.
