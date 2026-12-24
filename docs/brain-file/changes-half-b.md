@@ -3,6 +3,7 @@
 Only Half B writes here. Newest first.
 
 ## 24 December 2026
+- Trial code: a local service (`tools/web_api.py`) for a better web page later.
 - Trial code: a ninth idea, buying above yesterday's high.
 - Trial code: agent 3 now shows company figures and public notices. Nothing votes on them.
 - Trial code: two more ideas, more scores, a stop button, public government news. The free token also gives company figures, so agent 3 is possible.
