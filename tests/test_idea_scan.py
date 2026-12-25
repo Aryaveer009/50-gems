@@ -1,0 +1,103 @@
+"""The strategy ideas in tools/idea_scan.py, on made-up prices only."""
+
+import io
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from datetime import datetime
+from decimal import Decimal
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+
+import idea_scan  # noqa: E402
+
+from gems.bar_store import BarStore  # noqa: E402
+from gems.bars import BAR_LENGTH, INDIA, Bar  # noqa: E402
+
+OPENING = datetime(2027, 1, 4, 9, 15, tzinfo=INDIA)
+QUIET = ("100.00", "100.40", "99.60", "100.00")
+
+
+def day(*rows, volumes=None):
+    volumes = volumes or [1000] * len(rows)
+    return [Bar("SAMPLE", OPENING + i * BAR_LENGTH, *map(Decimal, row), volume=volume)
+            for i, (row, volume) in enumerate(zip(rows, volumes))]
+
+
+# A rising day, then one bar that dips to the average price and closes back up.
+RISING = [(f"{p}.00", f"{p}.60", f"{p - 1}.80", f"{p}.50") for p in range(100, 113)]
+TOUCH = ("112.00", "112.90", "105.00", "112.80")
+# A sharp fall, then a close above the fallen bar's high.
+FALL = ("99.00", "99.00", "97.00", "97.20")
+BOUNCE = ("97.20", "99.50", "97.10", "99.40")
+BREAK = ("100.00", "101.00", "99.90", "100.90")
+
+
+class PullbackTest(unittest.TestCase):
+    def test_first_touch_of_the_average_that_closes_up(self):
+        idea = idea_scan.vwap_pullback(day(*RISING, TOUCH))
+        self.assertEqual(idea.strategy, "vwap_pullback")
+        self.assertEqual(idea.buy_price, Decimal("112.80"))
+        self.assertTrue(idea.idea_id.startswith("vwap_pullback:SAMPLE:"))
+
+    def test_no_touch_no_idea(self):
+        self.assertIsNone(idea_scan.vwap_pullback(day(*RISING, ("112.00", "112.90", "111.90", "112.80"))))
+
+
+class MorningHighTest(unittest.TestCase):
+    def test_first_close_above_on_heavy_trading(self):
+        bars = day(*[QUIET] * 12, BREAK, volumes=[1000] * 12 + [2000])
+        self.assertEqual(idea_scan.morning_high(bars).strategy, "morning_high")
+
+    def test_ordinary_trading_is_not_enough(self):
+        bars = day(*[QUIET] * 12, BREAK, volumes=[1000] * 12 + [1999])
+        self.assertIsNone(idea_scan.morning_high(bars))
+
+    def test_only_the_first_time(self):
+        bars = day(*[QUIET] * 12, BREAK, ("100.90", "101.50", "100.80", "101.40"),
+                   volumes=[1000] * 12 + [3000, 9000])
+        self.assertIsNone(idea_scan.morning_high(bars))
+
+
+class DipBounceTest(unittest.TestCase):
+    def test_close_above_the_fallen_bar(self):
+        idea = idea_scan.dip_bounce(day(*[QUIET] * 12, FALL, BOUNCE))
+        self.assertEqual(idea.strategy, "dip_bounce")
+
+    def test_a_small_dip_is_not_enough(self):
+        small = ("99.80", "99.90", "99.40", "99.50")
+        self.assertIsNone(idea_scan.dip_bounce(day(*[QUIET] * 12, small, BREAK)))
+
+
+class GapTest(unittest.TestCase):
+    def test_a_missing_bar_stops_every_new_idea(self):
+        bars = day(*RISING, TOUCH)
+        del bars[3]
+        self.assertIsNone(idea_scan.vwap_pullback(bars))
+        self.assertEqual(len(idea_scan.whole_from_open(bars)), 3)
+
+    def test_a_late_start_is_not_looked_at(self):
+        self.assertEqual(idea_scan.whole_from_open(day(*RISING)[1:]), [])
+
+
+class ScanTest(unittest.TestCase):
+    def test_prints_times_and_names_but_no_prices(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = BarStore(Path(folder) / "prices.db")
+            for bar in day(*RISING, TOUCH):
+                store.save(bar)
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(idea_scan.main([], Path(folder)), 0)
+        self.assertIn("vwap_pullback", out.getvalue())
+        self.assertNotIn("112.80", out.getvalue())
+
+    def test_no_file_is_made_when_nothing_was_collected(self):
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
+            self.assertEqual(idea_scan.main([], Path(folder)), 1)
+            self.assertFalse((Path(folder) / "prices.db").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

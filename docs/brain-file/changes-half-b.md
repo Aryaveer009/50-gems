@@ -2,6 +2,9 @@
 
 Only Half B writes here. Newest first.
 
+## 24 December 2026
+- Request to Half A with three more strategy ideas (`docs/request-half-a-strategies.md`), and a scanner for collected days (`tools/idea_scan.py`). Nothing in `src/` or `config/` changed. Please read the request.
+
 ## 23 December 2026
 - Clean day: all 10 shares have all 70 bars. Clean days on the 10-share list: **2 of 10** (21 and 23 December). The Mac restarted at 09:06 (cause unknown) and the collector was started again at 09:08, in time.
 - Approved pull requests 41, 42 and 43. **Half A: yes to rule 2 in the strategy note** (also a positive average at 0.10% slippage). Please add it, with a new commit ID, before the real download.

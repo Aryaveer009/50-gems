@@ -1,0 +1,51 @@
+# Request to Half A: three more strategy ideas
+
+**Status: draft by Half B, 24 December 2026. Not part of the history test. Nothing has been tested and nothing is
+shown to make money.** No file in `src/` or `config/` changes, so the freeze is not touched. The code is in
+`tools/idea_scan.py`, only so we can see when each idea would have spoken up.
+
+Written before any result, in the format of `docs/strategy-recipe.md`. All three buy only, use only the same
+day's bars of one share, and leave a trade exactly as the breakout does (stop 1.5 times the average bar range,
+target 2 times the stop, out within 90 minutes), so only the moment of buying differs. They need at least 13
+bars, so nothing before 10:20. A missing bar stops all three for the rest of that day.
+
+"Day's average price" below means the average price paid so far today, weighted by the number of shares traded.
+
+## 1. Pullback to the average (`vwap_pullback`)
+
+| | |
+|---|---|
+| Why it should work (a guess) | A big buyer filling a large order tends to buy near the day's average price, so a share that has been above it often finds buyers there. |
+| Fixed logic | The 6 bars before closed above the day's average price. This bar is the first to touch it again, and closes above it and above its own open. |
+| Settings | 6 bars. One value. |
+| Tries | 1 |
+| When not to trade it | Fewer than 13 bars, or a bar missing. |
+
+## 2. Morning high with heavy trading (`morning_high`)
+
+| | |
+|---|---|
+| Why it should work (a guess) | Passing the first hour's high with far more shares changing hands than usual suggests many buyers, not a few. |
+| Fixed logic | The first close of the day above the highest price of the first hour, on at least 2 times the average volume of the 12 bars before. |
+| Settings | 12 bars for the first hour, 2 times volume. One value each. |
+| Tries | 1 |
+| When not to trade it | A later close above the same high, or a bar missing. |
+
+It is close to the breakout. If both mostly give the same trades, keep only one.
+
+## 3. Bounce after a sharp drop (`dip_bounce`)
+
+| | |
+|---|---|
+| Why it should work (a guess) | Hurried sellers can push a price too far. When they are done it comes part of the way back. |
+| Fixed logic | The bar before went at least 2 average bar ranges below the day's average price, and this bar closes above that bar's high. |
+| Settings | 2 ranges. One value. |
+| Tries | 1 |
+| When not to trade it | A bar missing. It buys against the fall, so it may lose badly on a day of real bad news. |
+
+## What we ask Half A
+
+1. Do not add these to the first history test. It tests the breakout alone, as agreed.
+2. Try them on the learning years (2022 and 2023) only. Each is one more try, four in all.
+3. Before any of them is judged on 2024 to 2026, agree a harder pass rule, because more tries make a lucky result
+   more likely. Practice trading on new days is the other fair check.
