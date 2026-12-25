@@ -19,6 +19,7 @@ Last checked: 2026-12-16
 | 2026-12-15 | The trade record is written before the trade is closed | A failed write used to lose the record | Pull request 16, merged |
 | 2026-12-15 | If a save fails: new buys are not sent; stops and sells still are | Unprotected shares are the bigger risk. After a restart the program takes over unsaved orders from the broker's order book | Merged in pull request 19 after two reviews |
 | 2026-12-15 | No Angel One MCP | Only community versions exist; one needs client code, password and TOTP secret and can place real orders | Half B, after research [researched] |
+| 2026-12-25 | The history test reads the breakout on 15-minute candles, with a 270 minute limit | Costs are a smaller part of the risk than on 5 minutes; not shown to make money | Half B proposed, Half A approved (pull request 48) |
 | always | Commits carry no AI co-author line | Team rule | Both [docs] |
 | 2026-12-16 | A complete day has 70 bars | Selling at 15:00 needs the bar that starts at 15:00 | Both (pull request 20) |
 | 2026-12-16 | The live feed uses `ltpc` mode and has no order code | Lightest data; collection must not be able to trade | Half B, in open pull request 22 |

@@ -3,6 +3,7 @@
 Only Half B writes here. Newest first.
 
 ## 24 December 2026
+- **Please read and approve or reject:** the history test's breakout on 15-minute candles (new commit ID, `longest_idea_minutes` 270). Do not download before deciding.
 - Trial code: a local service (`tools/web_api.py`) for a better web page later.
 - Trial code: a ninth idea, buying above yesterday's high.
 - Trial code: agent 3 now shows company figures and public notices. Nothing votes on them.

@@ -1,6 +1,6 @@
 # 50 GEMS: history test rules on Indian prices (Gate 1)
 
-**Status: approved by Half A and Half B.** Written 12 December 2026, last changed 23 December (rule 6 added to section 6, before any data was fetched;
+**Status: approved by Half A and Half B**, including the 15-minute change (proposed by Half B on 24 December, approved by Half A on 25 December, before any data was fetched). Written 12 December 2026, last changed 23 December (rule 6 added to section 6, before any data was fetched;
 on 22 December rule 4 was made stricter). It is for stage 2.
 Do not download the 5-minute history until this is approved.
 
@@ -19,8 +19,11 @@ Does 50 GEMS, exactly as coded, make money after costs on Indian shares it has n
 
 ## 2. What is tested
 
-- The code at one saved version. Write its commit ID here before fetching: `455b84db56a0a357b55ebe747d8a5b93b29e4a82`
-- The strategies listed here before fetching: breakout.
+- The code at one saved version. Write its commit ID here before fetching: `db321e044a63e0e9b8088a0d55f808f20c23e083`
+- The strategies listed here before fetching: breakout on 15-minute candles (`docs/breakout.md`).
+- Why 15 minutes (24 December, before any download): on Half B's saved days after the judged dates, buying and
+  selling cost about 1.6 R a trade with 5-minute candles and 0.9 R with 15-minute ones. Practice versions of
+  5-minute ideas were also run on those days. No 15-minute rule was run on any saved price before it was fixed.
 - The agents and risk limits as set in `config` at that version.
 - One check is switched off: the minimum expected gain. This test is what measures the gain.
 - Each day starts a fresh practice account of 1,00,000 rupees, so the 8% stop cannot end the test early.
@@ -42,7 +45,9 @@ Does 50 GEMS, exactly as coded, make money after costs on Indian shares it has n
 ## 4. How a trade is filled
 
 - A buy happens only if the next bar opens at or below our price. Otherwise it is cancelled.
-- Sold at the target, at the stop, or after 90 minutes.
+- Ideas come from 15-minute candles built from the 5-minute bars. Buys and sales are checked on the 5-minute bars.
+- Sold at the target, at the stop, or at 15:00. (An idea may last 270 minutes at most, but the first can only come
+  at 10:45, so 15:00 always comes first.)
 - If several ideas come at once, the share with the most money traded the day before goes first.
 - If one bar touches both the stop and the target, count the stop.
 - If price jumps past the stop, sell at the worse price.
@@ -97,3 +102,4 @@ Results for single strategies, agents or shares are shown for information only. 
 
 - Half A: Aryaveer009  date: 15 December 2026
 - Half B (has read it): Virinchi8  date: 16 December 2026
+- 15-minute change of 24 December, Half A: Aryaveer009  date: 25 December 2026

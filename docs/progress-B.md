@@ -491,6 +491,7 @@ The made-up full day gave the same results as before.
   and started again before 09:10, so nothing was missed. After any restart the job has to be started again by hand.
 - Next: Thursday 24 December, the same way.
 
+
 ## 24 December 2026, not clean; three strategy ideas written down
 
 - No bars in the morning: the lid was closed from 01:42 to 12:30 and the Mac slept. Clean days stay at **2 of 10**.
@@ -513,3 +514,9 @@ The made-up full day gave the same results as before.
 - `tools/company_fetch.py` saves yearly results and ratios each day (run by `news_fetch.py`). Agent 3 shows them, with public notices that may touch the share's industry (a word list). No votes: background for bull and bear only. Figures are only used from the time they were saved.
 - Added idea `yesterdays_high` (written down first; nine ideas now). It needs the previous weekday whole, so it says nothing after a holiday or a lost day. No counted trades on the saved days yet.
 - `tools/web_api.py`: a local service on 127.0.0.1:8503 for a new web page. Only pages served from this computer may read it; it can turn the emergency stop on, never off. The page itself is to be made outside this project from a prompt with sample data only, and would add Node as a tool: Half A should agree before it goes in the repository.
+
+## 24 December 2026, 15-minute breakout (proposed, needs Half A)
+
+- Half B's owner asked for it, as Half A is busy. It changes Half A's history test and `config/risk.yaml`, so it
+  is a pull request that waits for Half A's approval. Nothing was downloaded and it was not run on real history.
+- Still on 5-minute candles: the practice screen, `live.py` and the trial tools.

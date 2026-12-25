@@ -20,6 +20,6 @@ live_hand_approved_buys_before_automatic: 20
 min_expected_r_after_costs: 0.15
 oldest_idea_seconds: 60
 oldest_price_seconds: 10
-longest_idea_minutes: 90
+longest_idea_minutes: 270
 sell_everything_at: 15:00   # India time
 market_opens_at: 09:15      # India time, Monday to Friday

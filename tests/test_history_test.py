@@ -22,8 +22,8 @@ CALM = ("101.00", "101.00", "100.80", "101.00")
 
 
 def session(day, after=(ENTRY,), breakout=True, symbol="AAA", volume=1000):
-    """One day from 09:15 to 15:00. The breakout bar ends at 10:25."""
-    rows = [QUIET] * 13 + ([BREAKOUT, *after] if breakout else [])
+    """One day from 09:15 to 15:00. The breakout candle ends at 10:45, with the BREAKOUT bar as its last."""
+    rows = [QUIET] * 17 + ([BREAKOUT, *after] if breakout else [])
     rows += [CALM if breakout else QUIET] * (70 - len(rows))
     opening = datetime(day.year, day.month, day.day, 9, 15, tzinfo=INDIA)
     return [Bar(symbol, opening + i * BAR_LENGTH, *map(Decimal, row), volume=volume)
@@ -57,8 +57,8 @@ class Fills(unittest.TestCase):
     def test_jump_past_the_target_sells_at_the_open(self):
         self.check((ENTRY, ("104.00", "104.00", "101.00", "101.00")), (104 - 100.9) / 1.2, "target")
 
-    def test_time_limit_sells_after_90_minutes(self):
-        self.check((ENTRY,), (101 - 100.9) / 1.2, "time limit")
+    def test_still_held_at_the_end_of_the_day_is_sold(self):
+        self.check((ENTRY,), (101 - 100.9) / 1.2, "15:00")
 
     def test_no_buy_if_the_next_bar_opens_above_our_price(self):
         self.assertEqual(one_trade((("101.50", "102.00", "100.00", "101.50"),)), [])
@@ -75,7 +75,7 @@ class Fills(unittest.TestCase):
         self.assertEqual(costs.of(Decimal(1000000), "sell"), Decimal("23.6"))
 
     def test_missing_bars_after_buying_stop_the_test(self):
-        days = {DAY_1: {"AAA": session(DAY_1, breakout=False)}, DAY_2: {"AAA": session(DAY_2)[:16]}}
+        days = {DAY_1: {"AAA": session(DAY_1, breakout=False)}, DAY_2: {"AAA": session(DAY_2)[:20]}}
         with self.assertRaises(ValueError):
             run(days, SECTORS, LIMITS, FREE)
 
