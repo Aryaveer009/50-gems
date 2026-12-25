@@ -5,7 +5,8 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
-from datetime import datetime
+from dataclasses import replace
+from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -69,6 +70,97 @@ class DipBounceTest(unittest.TestCase):
     def test_a_small_dip_is_not_enough(self):
         small = ("99.80", "99.90", "99.40", "99.50")
         self.assertIsNone(idea_scan.dip_bounce(day(*[QUIET] * 12, small, BREAK)))
+
+
+SHARP_RISE = ("100.00", "103.00", "99.90", "102.90")
+
+
+class MomentumTest(unittest.TestCase):
+    def test_a_strong_rise_counts_once(self):
+        bars = day(*[QUIET] * 12, SHARP_RISE)
+        self.assertEqual(idea_scan.momentum(bars).strategy, "momentum")
+        self.assertIsNone(idea_scan.momentum(day(*[QUIET] * 12, SHARP_RISE, ("102.90", "106.00", "102.80", "105.90"))))
+
+    def test_a_small_rise_is_not_enough(self):
+        self.assertIsNone(idea_scan.momentum(day(*[QUIET] * 12, BREAK)))
+
+
+def shares(count, rows):
+    """One share follows `rows`; the others stand still."""
+    group = {"SAMPLE": day(*rows)}
+    for number in range(count - 1):
+        group[f"STILL{number}"] = [replace(bar, symbol=f"STILL{number}") for bar in day(*[QUIET] * len(rows))]
+    return group
+
+
+class RelativeStrengthTest(unittest.TestCase):
+    def found(self, group, count=None):
+        moves = idea_scan.moves_by_time(group)
+        return idea_scan.relative_strength(group["SAMPLE"][:count], moves)
+
+    def test_the_first_time_a_share_leads(self):
+        rows = [QUIET] * 12 + [SHARP_RISE]
+        self.assertEqual(self.found(shares(6, rows)).strategy, "relative_strength")
+        self.assertIsNone(self.found(shares(6, rows + [("102.90", "103.20", "102.80", "103.00")])))
+
+    def test_too_few_shares_to_compare(self):
+        self.assertIsNone(self.found(shares(5, [QUIET] * 12 + [SHARP_RISE])))
+
+    def test_later_bars_change_nothing(self):
+        rows = [QUIET] * 12 + [SHARP_RISE] + [("102.90", "103.00", "90.00", "90.00")] * 3
+        self.assertIsNotNone(self.found(shares(6, rows), 13))
+
+
+def closing(*closes):
+    """A day whose bars close at these prices, each 0.40 above and below."""
+    return day(*[(f"{c:.2f}", f"{c + 0.4:.2f}", f"{c - 0.4:.2f}", f"{c:.2f}") for c in closes])
+
+
+class CrossTest(unittest.TestCase):
+    FALL_THEN_RISE = [100 - i * 0.1 for i in range(25)] + [97.6 + i for i in range(1, 6)]
+
+    def test_the_fast_average_passing_the_slow_counts_once(self):
+        bars = closing(*self.FALL_THEN_RISE)
+        found = [end for end in range(1, len(bars) + 1) if idea_scan.ma_cross(bars[:end])]
+        self.assertEqual(len(found), 1, found)
+        self.assertEqual(idea_scan.ma_cross(bars[:found[0]]).strategy, "ma_cross")
+
+    def test_a_steady_fall_never_crosses(self):
+        bars = closing(*[100 - i * 0.1 for i in range(40)])
+        self.assertFalse(any(idea_scan.ma_cross(bars[:end]) for end in range(1, 41)))
+
+
+class UnusualLowTest(unittest.TestCase):
+    def test_a_drop_and_a_return(self):
+        closes = [100.0, 100.2] * 12 + [97.0, 99.9]
+        self.assertIsNone(idea_scan.zscore_reversion(closing(*closes[:-1])))
+        self.assertEqual(idea_scan.zscore_reversion(closing(*closes)).strategy, "zscore_reversion")
+
+    def test_an_ordinary_dip_is_not_enough(self):
+        self.assertIsNone(idea_scan.zscore_reversion(closing(*[100.0, 100.2] * 12, 100.0, 100.2)))
+
+
+class YesterdaysHighTest(unittest.TestCase):
+    def test_the_first_close_above_it_counts_once(self):
+        level = Decimal("100.60")
+        bars = day(*[QUIET] * 12, BREAK)
+        self.assertEqual(idea_scan.yesterdays_high(bars, level).strategy, "yesterdays_high")
+        again = day(*[QUIET] * 12, BREAK, ("100.90", "102.00", "100.80", "101.90"))
+        self.assertIsNone(idea_scan.yesterdays_high(again, level))
+
+    def test_no_level_or_an_open_above_it_gives_nothing(self):
+        bars = day(*[QUIET] * 12, BREAK)
+        self.assertIsNone(idea_scan.yesterdays_high(bars, None))
+        self.assertIsNone(idea_scan.yesterdays_high(bars, Decimal("99.00")))
+
+    def test_only_the_previous_weekday_counts(self):
+        whole = day(*[QUIET] * 70)
+        monday = OPENING.date()
+        self.assertEqual(monday.weekday(), 0)
+        friday, thursday = monday - timedelta(days=3), monday - timedelta(days=4)
+        self.assertEqual(idea_scan.day_before_high({friday: {"SAMPLE": whole}}, monday, "SAMPLE"), Decimal("100.40"))
+        self.assertIsNone(idea_scan.day_before_high({thursday: {"SAMPLE": whole}}, monday, "SAMPLE"))
+        self.assertIsNone(idea_scan.day_before_high({friday: {"SAMPLE": whole[:40]}}, monday, "SAMPLE"))
 
 
 class GapTest(unittest.TestCase):
