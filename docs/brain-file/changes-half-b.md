@@ -4,6 +4,15 @@ Only Half B writes here. Newest first.
 
 ## 24 December 2026
 - **Please read and approve or reject:** the history test's breakout on 15-minute candles (new commit ID, `longest_idea_minutes` 270). Do not download before deciding.
+- Trial code: a local service (`tools/web_api.py`) for a better web page later.
+- Trial code: a ninth idea, buying above yesterday's high.
+- Trial code: agent 3 now shows company figures and public notices. Nothing votes on them.
+- Trial code: two more ideas, more scores, a stop button, public government news. The free token also gives company figures, so agent 3 is possible.
+- Trial code in `tools/`: two more ideas, indicators, a results report, a dashboard and live practice trading (not switched on). No change to `src/` or `config/`.
+- **Read before downloading the history:** `docs/request-half-a-costs.md`. Costs look about 1.5 R per breakout trade. Also a first ten-agent team (`tools/agent_team.py`).
+- Proposed plan for the 10-agent system, news included (`docs/architecture.md`). Please read; it needs your agreement.
+- First agent panel (`tools/agent_panel.py`) and questions for Half A about making agents the main direction (`docs/request-half-a-agents.md`). Please answer.
+- Request to Half A with three more strategy ideas (`docs/request-half-a-strategies.md`), and a scanner for collected days (`tools/idea_scan.py`). Nothing in `src/` or `config/` changed. Please read the request.
 
 ## 23 December 2026
 - Clean day: all 10 shares have all 70 bars. Clean days on the 10-share list: **2 of 10** (21 and 23 December). The Mac restarted at 09:06 (cause unknown) and the collector was started again at 09:08, in time.

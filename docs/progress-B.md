@@ -492,6 +492,29 @@ The made-up full day gave the same results as before.
 - Next: Thursday 24 December, the same way.
 
 
+## 24 December 2026, not clean; three strategy ideas written down
+
+- No bars in the morning: the lid was closed from 01:42 to 12:30 and the Mac slept. Clean days stay at **2 of 10**.
+- Written `docs/request-half-a-strategies.md`, a request to Half A: pullback to the day's average price, morning
+  high on heavy trading, bounce after a sharp drop. None is tested.
+- `tools/idea_scan.py` shows when each idea and the breakout would have spoken up on a collected day (names and
+  times, no prices). Practice only. Nothing in `src/` or `config/` changed.
+- Also wrote `tools/agent_panel.py`: four rule-based agents (chart, volume, strength, market) vote on each share, and
+  code adds the votes. Untested as a predictor; there is no news agent. Questions for Half A are in
+  `docs/request-half-a-agents.md`.
+- Wrote `docs/architecture.md`, a proposed plan for the 10-agent system and news. Not agreed, nothing new built. Next: try the Upstox news feed, if the owner says so.
+- `tools/news_fetch.py` saves Upstox news for the watched shares to `data/news.db`. The feed works with the read-only token. No sentiment yet.
+- A weekday job at 08:45 on this Mac (`gems.news.morning`, log in `data/news-fetch.log`) runs the news saver. Remove with `launchctl bootout gui/$(id -u)/gems.news.morning` and delete its file in `~/Library/LaunchAgents`.
+- `tools/agent_team.py`: ten agents, each with one job, and fixed rules that decide. Nothing is ever approved, only marked a paper candidate. Found that costs are about 1.5 R per breakout trade: see `docs/request-half-a-costs.md`.
+- A weekday job (`gems.agents.market`, log in `data/agent-team.log`) runs the agents every 5 minutes from 10:21 to 15:06, so live calls are saved. It needs price collection running. Remove with `launchctl bootout gui/$(id -u)/gems.agents.market` and delete its file in `~/Library/LaunchAgents`.
+- Turned on the 09:00 weekday start for price collection (`src/gems/schedule.py on`). Turn it off with `python src/gems/schedule.py off`.
+- `tools/practice_day.py`: live practice trading beside collection (paper only, pretend broker), with `review` and `replay` commands. Not switched on. Replaying the saved days: 23 trades, average -1.30 R after costs. The expected-gain check is off, as in the history test. Half A should know.
+- Added trial code in `tools/`: ideas `momentum` and `relative_strength` (written down first), technical indicators shown by agent 4, a strongest and weakest list, `results.py` (every idea on the saved days, with costs) and `dashboard.py`. All are untested ideas. On the saved days none made money.
+- Also in `tools/`: ideas `ma_cross` and `zscore_reversion` (written down first), more scores and a losing-streak test in `results.py`, a chart and an emergency stop button on the dashboard, and `gov_news.py` (public feeds of the Government, Reserve Bank and SEBI, run by `news_fetch.py`). Checked: the read-only Upstox token also gives company ratios, income, balance sheet and cash flow (`/v2/fundamentals/{ISIN}/...`). Nothing uses them yet.
+- `tools/company_fetch.py` saves yearly results and ratios each day (run by `news_fetch.py`). Agent 3 shows them, with public notices that may touch the share's industry (a word list). No votes: background for bull and bear only. Figures are only used from the time they were saved.
+- Added idea `yesterdays_high` (written down first; nine ideas now). It needs the previous weekday whole, so it says nothing after a holiday or a lost day. No counted trades on the saved days yet.
+- `tools/web_api.py`: a local service on 127.0.0.1:8503 for a new web page. Only pages served from this computer may read it; it can turn the emergency stop on, never off. The page itself is to be made outside this project from a prompt with sample data only, and would add Node as a tool: Half A should agree before it goes in the repository.
+
 ## 24 December 2026, 15-minute breakout (proposed, needs Half A)
 
 - Half B's owner asked for it, as Half A is busy. It changes Half A's history test and `config/risk.yaml`, so it
