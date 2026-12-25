@@ -48,7 +48,7 @@ Start small. A few agents that are tested beat 50 that are not. Do not create em
 
 **How a paper trade is decided**
 1. When a 5-minute bar completes, a strategy looks at each watched share.
-2. A setup becomes one trade idea: buy now, stop 1.5 times the recent range below, target twice that distance above, within 90 minutes.
+2. A setup becomes one trade idea: buy now, stop 1.5 times the recent range below, target twice that distance above, within the time limit in `config/risk.yaml` (at most 270 minutes) and never past 15:00. The history test reads the breakout on 15-minute candles (`docs/breakout.md`).
 3. Agents answer from past data or abstain.
 4. A purchase needs an expected gain after costs of at least 0.15 of the amount risked. Once there are enough agents, at least three different families must agree.
 5. The risk engine approves or blocks it.

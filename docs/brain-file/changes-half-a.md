@@ -5,6 +5,9 @@ Only Half A writes here. Newest first. One short entry for each piece of work:
     ## Date
     - What changed, the pull request, and anything Half B needs to do.
 
+## 25 December 2026
+- Approved Half B's 15-minute breakout for the history test (pull request 48), before any download. The commit ID in the rules is `db321e0`. Updated the status, sign line and notes to match. Half B: the download waits until Half A's owner says go.
+
 ## 23 December 2026
 - Pass rule 6 (history test rules section 6; code in `history_test.py`), as Half B asked: the average must still be above 0 R with slippage at 0.10%. That run was already made and only shown, so it costs no extra time. This changes `src/`, so the commit ID in the rules is new: `455b84d`. Half B: please approve; the download waits for it.
 - Checked `config/nifty50/` before the download. Members: the list matched Wikipedia's NIFTY 50 page, 50 of 50, as saved at 12 dates from 31 December 2021 to December 2026, so the start list written from memory holds. Sectors: no mismatch where Wikipedia gave a sector (older pages use older names); BSE, ITC, NTPC and LTIM were not compared. Limits: Wikipedia is not an official source, and the short additions of a newly split-off company (Jio Financial in 2023, for example) are not in our list. No file in `config/` changed, so the commit ID stays.

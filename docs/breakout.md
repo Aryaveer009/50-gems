@@ -3,7 +3,7 @@
 Code: `src/gems/strategies/breakout.py`. Demo on made-up prices: `python3.11 tools/demo_breakout.py`.
 **Not tested on real prices. Nothing shows it makes money.**
 
-## The 15-minute version (proposed for the history test, waiting for Half A)
+## The 15-minute version (used by the history test, approved 25 December)
 
 Code: `src/gems/strategies/breakout_15m.py`. Three 5-minute bars make one 15-minute candle. A candle has just
 ended and its close is above the highest price of the 4 candles before it (one hour), for the first time. The stop

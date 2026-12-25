@@ -8,6 +8,8 @@ Written by Half B from reading Half A's files. Half A should check it.
 
 **It only suggests. It never decides how many shares and never places an order. Not tested on real prices. Nothing shows it makes money.** [docs]
 
+**Since 25 December the history test uses the 15-minute version, `strategies/breakout_15m.py` (see docs/breakout.md). What follows is the 5-minute version, still used by the practice screen and `live.py`.**
+
 ## When it suggests a buy [code] [docs]
 A 5-minute bar has just ended, and:
 1. Its close is above the highest price of the 12 bars before it (one hour).

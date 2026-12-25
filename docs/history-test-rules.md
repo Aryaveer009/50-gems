@@ -1,6 +1,6 @@
 # 50 GEMS: history test rules on Indian prices (Gate 1)
 
-**Status: the 15-minute change of 24 December is proposed by Half B and NOT YET approved by Half A. Do not download until it is approved or undone.** The version before it was approved by Half A and Half B. Written 12 December 2026, last changed 23 December (rule 6 added to section 6, before any data was fetched;
+**Status: approved by Half A and Half B**, including the 15-minute change (proposed by Half B on 24 December, approved by Half A on 25 December, before any data was fetched). Written 12 December 2026, last changed 23 December (rule 6 added to section 6, before any data was fetched;
 on 22 December rule 4 was made stricter). It is for stage 2.
 Do not download the 5-minute history until this is approved.
 
@@ -102,4 +102,4 @@ Results for single strategies, agents or shares are shown for information only. 
 
 - Half A: Aryaveer009  date: 15 December 2026
 - Half B (has read it): Virinchi8  date: 16 December 2026
-- 15-minute change of 24 December, Half A: not yet approved
+- 15-minute change of 24 December, Half A: Aryaveer009  date: 25 December 2026

@@ -23,11 +23,11 @@ A strategy is written down before any test, so nobody can bend it afterwards.
 | Tries | Settings multiply: 4 settings with 3 values each is 81 versions, and each is one try. Write the number. |
 | When not to trade it | Written before the test, not after |
 
-Example, our breakout (`docs/breakout.md`): fixed logic = close above the highest of the previous 12 bars, stop
-1.5 times the average bar range, target 2 times the stop, sell within 90 minutes. **Why:** many traders watch a
+Example, our breakout (`docs/breakout.md`): fixed logic = a 15-minute candle closes above the highest of the previous
+4 candles, stop 1.5 times the average candle range, target 2 times the stop, sell by 15:00. **Why:** many traders watch a
 share's recent high. When the price closes above it, people who bet on a fall buy back to limit their loss, and new
 buyers join. We hope to earn from that rush, mostly from those who sold near the old high. We do not know if this is
-strong enough on 5-minute bars to beat trading costs; the history test will tell us. **Tries: 1.** Nothing has been tuned.
+strong enough on 15-minute candles to beat trading costs; the history test will tell us. **Tries: 1.** Nothing has been tuned.
 
 Rules that go with it:
 - Every version counts as a try. The more tries, the more likely one looks good by luck, so the bar has to rise.

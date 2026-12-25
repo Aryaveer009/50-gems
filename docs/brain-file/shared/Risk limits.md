@@ -27,10 +27,10 @@ Last checked: 2026-12-16
 | min_expected_r_after_costs | 0.15 | Expected gain at least 0.15 of the amount risked |
 | oldest_idea_seconds | 60 | Older ideas are refused |
 | oldest_price_seconds | 10 | A price older than this is stale (a starting guess) |
-| longest_idea_minutes | 90 | An idea lasts at most 90 minutes |
+| longest_idea_minutes | 270 | An idea lasts at most 270 minutes, never past 15:00 |
 | sell_everything_at | 15:00 | India time |
 | market_opens_at | 09:15 | India time, Monday to Friday |
 
 - The two live-money settings are read but not used, because real money is not built. [docs]
 - "Percentages are of total capital." [code]
-- `strategies/breakout.py` still holds its own 90 minutes and 15:00. A test fails if they differ from the file. [docs]
+- The strategies hold their own times: `breakout_15m.py` (history test) 270 minutes, `breakout.py` (practice screen) 90 minutes, both never past 15:00. [code]
