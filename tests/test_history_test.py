@@ -121,7 +121,8 @@ class Verdict(unittest.TestCase):
                        Decimal(r), "target") for i in range(count)]
 
     def test_passes_only_when_every_rule_holds(self):
-        self.assertTrue(verdict(self.results(200, "0.2"), [0.0] * 20)["passed"])
+        good = self.results(200, "0.2")
+        self.assertTrue(verdict(good, [0.0] * 20, good)["passed"])
 
     def test_each_rule_can_fail_it(self):
         for results, random_runs in (
@@ -131,21 +132,29 @@ class Verdict(unittest.TestCase):
             ([], [0.0] * 20),
             (self.results(200, "0.2"), []),
         ):
-            self.assertFalse(verdict(results, random_runs)["passed"])
+            self.assertFalse(verdict(results, random_runs, results)["passed"])
+
+    def test_it_must_still_make_money_at_the_higher_slippage(self):
+        results = self.results(200, "0.2")
+        for wider in (self.results(200, "-0.01"), self.results(200, "0"), []):
+            decision = verdict(results, [0.0] * 20, wider)
+            self.assertFalse(decision["checks"]["average above 0 R at 0.10% slippage"])
+            self.assertFalse(decision["passed"])
+        self.assertTrue(verdict(results, [0.0] * 20, self.results(200, "0.01"))["passed"])
 
     def test_it_must_beat_19_of_20_random_runs_not_just_their_average(self):
         results = self.results(200, "0.2")
-        self.assertTrue(verdict(results, [0.1] * 19 + [0.5])["passed"])      # beats 19 of 20
-        self.assertFalse(verdict(results, [0.1] * 18 + [0.5] * 2)["passed"])  # beats 18 of 20
+        self.assertTrue(verdict(results, [0.1] * 19 + [0.5], results)["passed"])      # beats 19 of 20
+        self.assertFalse(verdict(results, [0.1] * 18 + [0.5] * 2, results)["passed"])  # beats 18 of 20
         # The average of these runs is 0.045, far below 0.2, so the old rule would have passed it.
         lucky_few = [0.0] * 17 + [0.3] * 3
-        decision = verdict(results, lucky_few)
+        decision = verdict(results, lucky_few, results)
         self.assertEqual(decision["random_runs_beaten"], 17)
         self.assertFalse(decision["passed"])
 
     def test_a_profit_from_luck_fails_the_range_rule(self):
         mixed = self.results(100, "2.0") + self.results(200, "-0.99")
-        checks = verdict(mixed, [-1.0] * 20)["checks"]
+        checks = verdict(mixed, [-1.0] * 20, mixed)["checks"]
         self.assertTrue(checks["average above 0 R"])
         self.assertFalse(checks["low end of 95% range above 0 R"])
 

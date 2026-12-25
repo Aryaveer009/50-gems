@@ -13,8 +13,8 @@ Replays past 5-minute bars through the **real** strategy, risk engine and order 
 - `Result` per trade: day, symbol, time asked, R (profit after costs in units of the amount risked), exit reason. [code]
 - `random_buying_runs`: 20 runs by default, same shares and times of day on random days, same exits. Gives one average R per run. [code]
 - `low_end`: low end of the 95% range, by resampling whole days (2000 samples). [code]
-- `verdict`: the five pass rules (at least 200 trades; average above 0 R; low end above 0 R; better than at least 19 of the 20 random runs; at least 2 years positive). All must hold. [code]
+- `verdict`: the six pass rules (at least 200 trades; average above 0 R; low end above 0 R; better than at least 19 of the 20 random runs; at least 2 years positive; average above 0 R at 0.10% slippage). All must hold. [code]
 - On 750 made-up days of random prices it averaged -0.016 R before costs (standard error 0.018). Not a result about any real share. [docs]
 - Days with missing bars: a share missing any bar from 09:15 to the one starting 15:00 (70 bars) is left out for that day. The 2022 days have 75 bars, 2026 days 77. [docs]
-- The run is judged once on 1 January 2024 to 30 November 2026, slippage 0.05% (also shown at 0.10%). No rule or setting change after the data is fetched. [docs]
+- The run is judged once on 1 January 2024 to 30 November 2026, slippage 0.05% (must also stay positive at 0.10%). No rule or setting change after the data is fetched. [docs]
 - Tests: 20 in `tests/test_history_test.py`, 17 more for the run command.
