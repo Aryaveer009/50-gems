@@ -37,3 +37,9 @@
 - Done: approved the history test rules as Half A, with one added line: a share with a missing
   5-minute bar is left out for that day.
 - Next: Half B approves the rules. The price loading must follow the missing-bar line.
+
+## 26 December 2026
+- Done: downloaded the 2022 to November 2026 history, checked it, and ran the history test once. **It failed**
+  (docs/history-test-result.md).
+- Next: agree with Half B what idea to try next. It is judged only on market days after today.
+- Blocked: Gate 1 is not passed, so stage 4 and real money do not start.
