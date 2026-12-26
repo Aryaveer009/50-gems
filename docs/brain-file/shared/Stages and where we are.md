@@ -2,7 +2,7 @@
 
 Owner: both
 Source files: docs/plan.md section 5, docs/progress-A.md, docs/progress-B.md
-Last checked: 2026-12-16
+Last checked: 2026-12-26
 
 ## The stages [docs]
 | Stage | Half A (brain) | Half B (hands) | Done when |
@@ -16,13 +16,11 @@ Last checked: 2026-12-16
 
 Gate 1 is a hard stop. If it fails, do not go on to stage 4 or towards real money. Real money needs at least 60 trading days and 200 practice trades positive after costs, then each person decides alone. [docs]
 
-## Where we are on 2026-12-16
-- **Stage 1: done**, on made-up prices. [code] [docs]
-- **Stage 2, Half B:** kill switch, restart recovery, price feed to bars, market hours and new day, chart, clean-day checker and trade record are merged. The live Upstox connection (pull request 22) and bar checker (23) are open. None of it has touched real prices. [code]
-- **Stage 2, Half A:** history tester and Upstox price loader merged, on made-up data. History test rules approved by both. Charges not yet in the code. No command downloads yet. [docs] [code]
-- **Gate 1 is not passed or attempted.** No real price history has been downloaded and no clean day has been collected. The rules' commit ID is still blank. [docs]
-- **Blocked:** Half B's Upstox account is still being opened. UNKNOWN for Half A. [said]
-- **Not started:** stages 3, 4 and 5.
+## Where we are on 2026-12-26
+- **Stage 1: done**, on made-up prices.
+- **Stage 2:** the history test ran once and **failed** (docs/history-test-result.md). Clean collection days: 2 of 10
+  (21 and 23 December, Half B's note).
+- **Gate 1 is not passed.** Stage 4 and real money do not start. The plan says: rethink the ideas.
 
 ## Warning in the plan [docs]
 Earlier notes on a design like this, not checked by us, found that simple same-day buying rules tested on past US prices all failed to show a profit after costs. Ours may fail too.
