@@ -526,3 +526,10 @@ The made-up full day gave the same results as before.
 - Next: Half A to say whether to try it on 2022 and 2023. Before judging, random buying must use this idea's exits.
 - Blocked: not tested on real prices.
 
+## 29 December 2026
+- Done: wrote down two slower ideas, `month_leaders` and `dip_in_rise` (`docs/multi-day-ideas.md`), before any test.
+- Next: Half A to say whether holding overnight is worth researching.
+- Blocked: not agreed; the plan allows same-day practice only.
+- Done: pass checks for `strong_first_hour` written before any run (`docs/strong-hour.md`), and `tools/try_strong_hour.py` to run them on 2022 and 2023, with random buying that uses the idea's own exits. Tried on made-up prices only.
+- Done: ran `strong_first_hour` once on 2022 and 2023. **It failed**: 1155 trades, average -0.22 R after costs, no better than random buying.
+- Next: with Half A, pick an idea that has a stronger reason to work.

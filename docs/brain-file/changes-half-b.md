@@ -2,6 +2,11 @@
 
 Only Half B writes here. Newest first.
 
+## 29 December 2026
+- **Please read:** two slower ideas that hold for up to 5 days (`docs/multi-day-ideas.md`). Not agreed, no code, not tested. They would need the plan, `config/risk.yaml` and `src/` to change.
+- **Please read before any run:** the pass checks for `strong_first_hour` (`docs/strong-hour.md`) and its test, `tools/try_strong_hour.py`.
+- **Result:** `strong_first_hour` failed on 2022 and 2023 (-0.22 R a trade after costs). Half B downloaded only those two years, on 29 December.
+
 ## 28 December 2026
 - **Please read:** a draft second strategy, `strong_first_hour` (`docs/strong-hour.md`). Not agreed and not tested on real prices. No change to `src/` or `config/`.
 

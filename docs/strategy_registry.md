@@ -15,7 +15,9 @@ Add a row **before** testing anything (`docs/strategy-recipe.md`), and raise the
 | `ma_cross` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
 | `zscore_reversion` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
 | `yesterdays_high` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
-| `strong_first_hour` | 5 min | `tools/strong_hour.py` | Draft, not agreed, not tested (`docs/strong-hour.md`) | 1 |
+| `strong_first_hour` | 5 min | `tools/strong_hour.py` | **Failed** on 2022-2023, 29 December 2026 (`docs/strong-hour.md`) | 1 |
+| `month_leaders` | 1 day | none yet | Draft, not agreed, not tested (`docs/multi-day-ideas.md`) | 1 |
+| `dip_in_rise` | 1 day | none yet | Draft, not agreed, not tested (`docs/multi-day-ideas.md`) | 1 |
 
 - The 5-minute rows have been played on a few December days saved by collection (`tools/results.py`). Those days are
   far too few to judge anything.
