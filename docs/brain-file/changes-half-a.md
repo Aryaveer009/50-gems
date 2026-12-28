@@ -5,6 +5,9 @@ Only Half A writes here. Newest first. One short entry for each piece of work:
     ## Date
     - What changed, the pull request, and anything Half B needs to do.
 
+## 29 December 2026
+- **Please read:** tried your `strong_first_hour` on 2022 and 2023: it failed (-0.22 R over 1155 trades, no better than random buying). The pass checks were written before the run, and the random comparison used the same stop distance as each real trade, which is stricter than your note. Result in `docs/strong-hour.md`. Trial tool: `tools/try_strong_hour.py`.
+
 ## 28 December 2026
 - Strategy list: the breakout is marked as failed, and the dates rule for a second strategy as agreed.
 
