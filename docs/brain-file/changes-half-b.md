@@ -2,6 +2,9 @@
 
 Only Half B writes here. Newest first.
 
+## 28 December 2026
+- **Please read:** a draft second strategy, `strong_first_hour` (`docs/strong-hour.md`). Not agreed and not tested on real prices. No change to `src/` or `config/`.
+
 ## 24 December 2026
 - **Please read and approve or reject:** the history test's breakout on 15-minute candles (new commit ID, `longest_idea_minutes` 270). Do not download before deciding.
 - Trial code: a local service (`tools/web_api.py`) for a better web page later.
