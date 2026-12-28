@@ -5,20 +5,21 @@ A practice trading platform for Indian shares, built by two people.
 
 ## Where we are
 
-Stage 1 is done and stage 2 has started. Everything runs on **made-up prices**. No broker is
-connected, no real price history has been downloaded, and no rule has been shown to make money.
+Stage 1 is done and stage 2 has started. The practice tools run on **made-up prices** and no orders
+can reach a broker. The history test on real past prices **failed** on 26 December 2026
+(`docs/history-test-result.md`): no rule has been shown to make money.
 
 Built so far:
 
-- Half A: a breakout strategy, the price bar and trade idea formats, and a history tester (not yet
-  run on real prices).
+- Half A: a breakout strategy, the price bar and trade idea formats, and a history tester (run once on
+  real prices).
 - Half B: a risk engine, a practice broker and order handling, a kill switch, saving and restart
   recovery, price collection into 5-minute bars, market hours and a new-day step, a practice screen
   with a price chart, a clean-day checker and a lasting record of finished practice trades.
 
 Not built yet: a live price connection (needs our own broker accounts), real charges, market
-holidays, and anything from stages 3 to 5. The history test rules are written but need both of our
-approvals before any price history is downloaded. What each of us did and what is next is in
+holidays, and anything from stages 3 to 5. Gate 1 is not passed, so stage 4 and real money
+do not start. What each of us did and what is next is in
 `docs/progress-A.md` and `docs/progress-B.md`.
 
 ## Run the tests
@@ -72,4 +73,5 @@ On Windows use `py -3.11` in place of `python3.11`. It is kept in the `data` fol
 - `docs/brain-file/README.md`: **the brain file.** Read it before starting work, and add to it after.
 - `docs/plan.md`: the plan, safety rules and who does what
 - `docs/trade-idea.md`: what passes from Half A to Half B
-- `docs/history-test-rules.md`: draft rules for the history test
+- `docs/history-test-rules.md`: rules for the history test
+- `docs/history-test-result.md`: the result (failed)

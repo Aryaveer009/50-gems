@@ -17,7 +17,8 @@ Last checked: 2026-12-16
 New rules are broken one at a time in a copy, to see that a test fails. Some were missed at first and tests were added.
 
 ## What is NOT proven
-- **No rule has been shown to make money.** Every price in every test is made up.
+- **No rule has been shown to make money.** The automated tests use made-up prices. The one history test on
+  real prices failed on 26 December 2026.
 - Nothing has connected to Upstox or any broker. Upstox's real messages and replies are unseen.
 - Restarts are tried only with a practice broker that keeps running.
-- The history tester has run only on made-up prices.
+- The history tester has run once on real prices; its 5-minute bars cannot show what happens inside 60 seconds.

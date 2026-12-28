@@ -1,7 +1,8 @@
 # Strategy 1: breakout
 
 Code: `src/gems/strategies/breakout.py`. Demo on made-up prices: `python3.11 tools/demo_breakout.py`.
-**Not tested on real prices. Nothing shows it makes money.**
+**The 15-minute version failed the history test on 26 December 2026: it lost money after costs
+(`docs/history-test-result.md`). The 5-minute version has not been run on the history.**
 
 ## The 15-minute version (used by the history test, approved 25 December)
 

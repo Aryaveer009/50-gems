@@ -6,7 +6,7 @@ Last checked: 2026-12-16
 
 Written by Half B from reading Half A's files. Half A should check it.
 
-**It only suggests. It never decides how many shares and never places an order. Not tested on real prices. Nothing shows it makes money.** [docs]
+**It only suggests. It never decides how many shares and never places an order. The 15-minute version failed the history test on 26 December 2026 (docs/history-test-result.md). Nothing shows it makes money.** [docs]
 
 **Since 25 December the history test uses the 15-minute version, `strategies/breakout_15m.py` (see docs/breakout.md). What follows is the 5-minute version, still used by the practice screen and `live.py`.**
 

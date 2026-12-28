@@ -6,7 +6,7 @@ Last checked: 2026-12-22 (Half A)
 
 First written by Half B from reading Half A's files; corrected by Half A on 18 December 2026.
 
-Replays past 5-minute bars through the **real** strategy, risk engine and order handling, as the [History test rules](../shared/History%20test%20rules.md) describe. It downloads nothing and has only been run on made-up prices. [code] The download is `download_history.py`; the one real run is `run_history_test.py` (pull request 35). [docs]
+Replays past 5-minute bars through the **real** strategy, risk engine and order handling, as the [History test rules](../shared/History%20test%20rules.md) describe. It downloads nothing. [code] It ran once on real prices on 26 December 2026 and the strategy failed (docs/history-test-result.md). The download is `download_history.py`; the one real run is `run_history_test.py` (pull request 35). [docs]
 
 - `Costs` has no defaults on purpose. Brokerage (percent, with a cap), GST on brokerage, buy and sell taxes and fees, slippage. `upstox_intraday_costs(slippage)` fills them from the Upstox charges page read on 16 December 2026: 0.1% or 20 rupees brokerage, 0.0069% on buys, 0.0289% on sells. Today's rates are used for every year. Read the page again on the day of the run. [code]
 - `run_day` and `run` play each day with a fresh 1,00,000 rupee account. The first day only ranks shares for the second. If several ideas come at once, the share with the most money traded the day before goes first. [code]
