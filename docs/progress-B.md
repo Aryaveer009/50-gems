@@ -520,3 +520,9 @@ The made-up full day gave the same results as before.
 - Half B's owner asked for it, as Half A is busy. It changes Half A's history test and `config/risk.yaml`, so it
   is a pull request that waits for Half A's approval. Nothing was downloaded and it was not run on real history.
 - Still on 5-minute candles: the practice screen, `live.py` and the trial tools.
+
+## 28 December 2026
+- Done: draft of a second strategy, `strong_first_hour` (`tools/strong_hour.py`, `docs/strong-hour.md`), with tests on made-up prices.
+- Next: Half A to say whether to try it on 2022 and 2023. Before judging, random buying must use this idea's exits.
+- Blocked: not tested on real prices.
+
