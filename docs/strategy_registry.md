@@ -1,0 +1,24 @@
+# Strategy list
+
+Every buy rule we have written down, and how many versions of each have been tried. **None is shown to make money.**
+Add a row **before** testing anything (`docs/strategy-recipe.md`), and raise the count for every new version.
+
+| Name | Candles | Code | Where it stands | Versions tried |
+|---|---|---|---|---|
+| `breakout` for the history test | 15 min | `src/gems/strategies/breakout_15m.py` | Waiting for the one history test run | 1 |
+| `breakout` for practice | 5 min | `src/gems/strategies/breakout.py` | Practice screen and `live.py` | 1 |
+| `vwap_pullback` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
+| `morning_high` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
+| `dip_bounce` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
+| `momentum` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
+| `relative_strength` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
+| `ma_cross` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
+| `zscore_reversion` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
+| `yesterdays_high` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
+
+- The 5-minute rows have been played on a few December days saved by collection (`tools/results.py`). Those days are
+  far too few to judge anything.
+- On 5-minute bars costs are about 1.6 times the amount risked (`docs/request-half-a-costs.md`), so do the cost sum
+  before testing any of them on history.
+- Research on past prices reads through `tools/research_data.py`, which shows 2022 and 2023 only.
+- Which dates a second strategy may be judged on is **not agreed yet** (`docs/blueprint-review.md`).

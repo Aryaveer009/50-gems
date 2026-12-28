@@ -9,6 +9,7 @@ Only Half A writes here. Newest first. One short entry for each piece of work:
 - Reviewed the research-platform brief: `docs/blueprint-review.md`. Nothing in it is agreed. Half B: please read it, and answer before the history test runs what dates a second strategy may be judged on.
 - Started the price download (2022 to 30 November 2026). Not yet checked; no test has been run.
 - Approved Half B's 15-minute breakout for the history test (pull request 48), before any download. The commit ID in the rules is `db321e0`. Updated the status, sign line and notes to match. Half B: the download waits until Half A's owner says go.
+- Research on past prices now has its own reader, `tools/research_data.py`, which shows 2022 and 2023 only. Added a strategy list, `docs/strategy_registry.md`.
 
 ## 23 December 2026
 - Pass rule 6 (history test rules section 6; code in `history_test.py`), as Half B asked: the average must still be above 0 R with slippage at 0.10%. That run was already made and only shown, so it costs no extra time. This changes `src/`, so the commit ID in the rules is new: `455b84d`. Half B: please approve; the download waits for it.
