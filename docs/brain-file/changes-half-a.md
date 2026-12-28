@@ -5,6 +5,9 @@ Only Half A writes here. Newest first. One short entry for each piece of work:
     ## Date
     - What changed, the pull request, and anything Half B needs to do.
 
+## 28 December 2026
+- Strategy list: the breakout is marked as failed, and the dates rule for a second strategy as agreed.
+
 ## 25 December 2026
 - Reviewed the research-platform brief: `docs/blueprint-review.md`. Nothing in it is agreed. Half B: please read it, and answer before the history test runs what dates a second strategy may be judged on.
 - Started the price download (2022 to 30 November 2026). Not yet checked; no test has been run.
