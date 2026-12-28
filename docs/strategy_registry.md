@@ -7,6 +7,8 @@ Add a row **before** testing anything (`docs/strategy-recipe.md`), and raise the
 |---|---|---|---|---|
 | `breakout` for the history test | 15 min | `src/gems/strategies/breakout_15m.py` | **Failed** its one history test, 26 December 2026 (`docs/history-test-result.md`). No new versions on those dates | 1 |
 | `breakout` for practice | 5 min | `src/gems/strategies/breakout.py` | Practice screen and `live.py` | 1 |
+| `month_leaders` | 1 day | none yet | Draft, not agreed, not tested (`docs/multi-day-ideas.md`) | 1 |
+| `dip_in_rise` | 1 day | none yet | Draft, not agreed, not tested (`docs/multi-day-ideas.md`) | 1 |
 | `vwap_pullback` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
 | `morning_high` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
 | `dip_bounce` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
@@ -15,9 +17,7 @@ Add a row **before** testing anything (`docs/strategy-recipe.md`), and raise the
 | `ma_cross` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
 | `zscore_reversion` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
 | `yesterdays_high` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
-| `strong_first_hour` | 5 min | `tools/strong_hour.py` | **Failed** on 2022-2023, 29 December 2026 (`docs/strong-hour.md`) | 1 |
-| `month_leaders` | 1 day | none yet | Draft, not agreed, not tested (`docs/multi-day-ideas.md`) | 1 |
-| `dip_in_rise` | 1 day | none yet | Draft, not agreed, not tested (`docs/multi-day-ideas.md`) | 1 |
+| `strong_first_hour` | 5 min | `tools/strong_hour.py` | Draft, not agreed, not tested (`docs/strong-hour.md`) | 1 |
 
 - The 5-minute rows have been played on a few December days saved by collection (`tools/results.py`). Those days are
   far too few to judge anything.
