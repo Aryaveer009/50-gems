@@ -6,6 +6,8 @@ Only Half A writes here. Newest first. One short entry for each piece of work:
     - What changed, the pull request, and anything Half B needs to do.
 
 ## 25 December 2026
+- Reviewed the research-platform brief: `docs/blueprint-review.md`. Nothing in it is agreed. Half B: please read it, and answer before the history test runs what dates a second strategy may be judged on.
+- Started the price download (2022 to 30 November 2026). Not yet checked; no test has been run.
 - Approved Half B's 15-minute breakout for the history test (pull request 48), before any download. The commit ID in the rules is `db321e0`. Updated the status, sign line and notes to match. Half B: the download waits until Half A's owner says go.
 
 ## 23 December 2026
