@@ -1,6 +1,7 @@
 # Two slower ideas: month leaders, and a dip in a rising share
 
-**Status: draft by Half B, 29 December 2026. Not agreed by Half A. No code yet. Not tested. Not shown to make money.**
+**Status: both ideas failed a first look later on 29 December 2026 (`docs/idea-batch.md`). Half B ran it before Half A
+had answered. Not agreed. Not shown to make money.** The rest of this page is as written before the run.
 Written before any result, as `docs/strategy-recipe.md` asks. Both hold shares for days, which the plan does not allow
 today.
 

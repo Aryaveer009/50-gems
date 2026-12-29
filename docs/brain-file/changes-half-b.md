@@ -3,7 +3,8 @@
 Only Half B writes here. Newest first.
 
 ## 29 December 2026
-- **Please read:** two slower ideas that hold for up to 5 days (`docs/multi-day-ideas.md`). Not agreed, no code, not tested. They would need the plan, `config/risk.yaml` and `src/` to change.
+- **Please read:** 21 ideas tried once on past prices (`docs/idea-batch.md`). All 17 trading ideas lost money after costs. Only holding made money. No change to `src/` or `config/`.
+- The two slower ideas in `docs/multi-day-ideas.md` were among them and failed.
 - Half B also ran `strong_first_hour` on 2022 and 2023, separately from Half A, and got the same result as pull request 57: failed.
 
 ## 28 December 2026
