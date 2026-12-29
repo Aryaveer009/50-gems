@@ -66,3 +66,5 @@ Only Half B writes here. Newest first.
 - Tested picking the recent winners each month: not good enough to use (`docs/pick-recent-winners.md`).
 - Checked the idea tester itself (`tools/check_tester.py`): no fault found.
 - Tried a Nifty fund / gold fund switch on past prices: failed (`docs/nifty-gold-switch.md`).
+- New idea written down before testing: a jump in results season (`docs/results-day-idea.md`). Not same-day, so it needs both of us.
+- Results-season jump tested: failed. At our order sizes a trade held overnight costs about 2%.

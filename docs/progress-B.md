@@ -540,3 +540,5 @@ The made-up full day gave the same results as before.
 - Blocked: not agreed; the plan allows same-day practice only.
 - Done: checked the idea tester on fake prices with a known answer, and for looking ahead (`tools/check_tester.py`). Passed, so the losing results stand.
 - Done: tried switching between a Nifty fund and a gold fund on a 200-day line (`tools/try_switch.py`): failed from 2024 on (`docs/nifty-gold-switch.md`).
+- Written down, not yet tested: buying after a big jump in results season (`docs/results-day-idea.md`). Past results dates cannot be collected by program.
+- Done: tested the results-season stand-in (`tools/try_results_jump.py`): failed. Delivery trades at our order sizes cost about 2%.
