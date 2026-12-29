@@ -531,5 +531,6 @@ The made-up full day gave the same results as before.
 - Done: a separate run of `strong_first_hour` on 2022 and 2023 agreed with Half A's (pull request 57): 1155 trades, average -0.22 R. Half B downloaded only those two years.
 - Done: tried 21 ideas once on past prices (`docs/idea-batch.md`). All 17 trading ideas lost money after costs, `month_leaders` and `dip_in_rise` included. Downloaded daily prices for 2016 to 2021 for this; 2024 onwards stays unread.
 - Done: holding only while the market is above its 100-day average made money and fell less than holding, but earned less.
-- Next: Half A to say whether that rule is worth taking further.
+- Done: a second batch of 8 rules aimed at steadiness (`docs/steady-batch.md`). Only putting less in when the market swings more passed. It earns less than just holding.
+- Next: Half A to say whether a holding rule is worth taking further.
 - Blocked: not agreed; the plan allows same-day practice only.

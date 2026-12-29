@@ -28,6 +28,11 @@ Add a row **before** testing anything (`docs/strategy-recipe.md`), and raise the
 | `six_month_winners` | 1 day | `tools/try_idea_batch.py` | Comparison only, holds for weeks. First look on 2016 to 2023, 29 December 2026 (`docs/idea-batch.md`) | 1 |
 | `calm_shares` | 1 day | `tools/try_idea_batch.py` | Comparison only, holds for weeks. First look on 2016 to 2023, 29 December 2026 (`docs/idea-batch.md`) | 1 |
 | `trend_filter` | 1 day | `tools/try_idea_batch.py` | Made money but less than holding. Not agreed, the plan does not allow it. First look on 2016 to 2023, 29 December 2026 (`docs/idea-batch.md`) | 10 |
+| `calm_size` | 1 day | `tools/try_steady_batch.py` | Passed: smoother than holding, earns less. Could be luck. Not agreed, the plan does not allow it. First look on 2017 to 2023, 29 December 2026 (`docs/steady-batch.md`) | 16 |
+| `trend_vote` | 1 day | `tools/try_steady_batch.py` | **Failed**. First look on 2017 to 2023, 29 December 2026 (`docs/steady-batch.md`) | 1 |
+| `vote_and_calm` | 1 day | `tools/try_steady_batch.py` | **Failed**. First look on 2017 to 2023, 29 December 2026 (`docs/steady-batch.md`) | 1 |
+| `calm_ten` | 1 day | `tools/try_steady_batch.py` | **Failed**. First look on 2017 to 2023, 29 December 2026 (`docs/steady-batch.md`) | 1 |
+| `winners_ten` | 1 day | `tools/try_steady_batch.py` | **Failed**. First look on 2017 to 2023, 29 December 2026 (`docs/steady-batch.md`) | 1 |
 | `vwap_pullback` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
 | `morning_high` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
 | `dip_bounce` | 5 min | `tools/idea_scan.py` | Idea only | 1 |
