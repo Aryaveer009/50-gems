@@ -6,7 +6,8 @@ const DeskChart = (() => {
   const UP = "#26a69a", DOWN = "#ef5350";
   const FRAMES = [["5m", 5], ["15m", 15], ["30m", 30], ["1h", 60]];
   const TYPES = ["Candles", "Bars", "Line", "Area", "Heikin Ashi"];
-  const STUDIES = ["Signals", "VWAP", "SMA 20", "EMA 9", "EMA 21", "Bollinger", "Volume", "RSI", "MACD"];
+  const STUDIES = ["Signals", "VWAP", "SMA 20", "EMA 9", "EMA 21", "Bollinger", "Donchian", "Supertrend", "Volume",
+    "RSI", "MACD", "Stochastic", "ATR", "ADX"];
   const quiet = {priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false};
 
   const state = {frame: 5, type: "Candles", studies: new Set(["Signals", "VWAP", "Volume"]), tool: null};
@@ -84,6 +85,38 @@ const DeskChart = (() => {
     });
   }
 
+  // Wilder's running average, as used by ATR and ADX.
+  const wilder = (values, n) => {
+    let last = null;
+    return values.map((v, i) => (last = last === null ? v : last + (v - last) / Math.min(i + 1, n)));
+  };
+  const trueRange = (rows) => rows.map((b, i) => (i ? Math.max(b.high - b.low, Math.abs(b.high - rows[i - 1].close),
+    Math.abs(b.low - rows[i - 1].close)) : b.high - b.low));
+  const highest = (rows, n) => rows.map((_, i) => Math.max(...rows.slice(Math.max(0, i + 1 - n), i + 1).map((b) => b.high)));
+  const lowest = (rows, n) => rows.map((_, i) => Math.min(...rows.slice(Math.max(0, i + 1 - n), i + 1).map((b) => b.low)));
+  function supertrend(rows, n, times) {
+    const range = wilder(trueRange(rows), n);
+    let upper = null, lower = null, rising = true;
+    return rows.map((b, i) => {
+      const middle = (b.high + b.low) / 2, above = middle + times * range[i], below = middle - times * range[i];
+      const before = i ? rows[i - 1].close : b.close;
+      upper = upper === null || above < upper || before > upper ? above : upper;
+      lower = lower === null || below > lower || before < lower ? below : lower;
+      if (rising && b.close < lower) rising = false;
+      else if (!rising && b.close > upper) rising = true;
+      return {rising, value: rising ? lower : upper};
+    });
+  }
+  function adx(rows, n) {
+    const up = rows.map((b, i) => (i ? b.high - rows[i - 1].high : 0));
+    const down = rows.map((b, i) => (i ? rows[i - 1].low - b.low : 0));
+    const range = wilder(trueRange(rows), n);
+    const plus = wilder(up.map((u, i) => (u > down[i] && u > 0 ? u : 0)), n).map((v, i) => (range[i] ? 100 * v / range[i] : 0));
+    const minus = wilder(down.map((d, i) => (d > up[i] && d > 0 ? d : 0)), n).map((v, i) => (range[i] ? 100 * v / range[i] : 0));
+    const strength = wilder(plus.map((p, i) => (p + minus[i] ? 100 * Math.abs(p - minus[i]) / (p + minus[i]) : 0)), n);
+    return {plus, minus, strength};
+  }
+
   const points = (rows, values) => rows.map((b, i) => (values[i] === null ? {time: b.time}
     : {time: b.time, value: values[i]}));
 
@@ -146,6 +179,15 @@ const DeskChart = (() => {
       line(shown, middle.map((m, i) => (m === null ? null : m + 2 * wide[i])), "#5c6bc0");
       line(shown, middle.map((m, i) => (m === null ? null : m - 2 * wide[i])), "#5c6bc0");
     }
+    if (on("Donchian")) {
+      line(shown, highest(shown, 20), "#26c6da");
+      line(shown, lowest(shown, 20), "#26c6da");
+    }
+    if (on("Supertrend")) {
+      const trend = supertrend(shown, 10, 3);
+      line(shown, trend.map((t) => (t.rising ? t.value : null)), UP, 0, {lineWidth: 2});
+      line(shown, trend.map((t) => (t.rising ? null : t.value)), DOWN, 0, {lineWidth: 2});
+    }
     if (on("Volume")) {
       histogram(shown.map((b) => ({time: b.time, value: b.volume, color: b.close >= b.open ? "#26a69a55"
         : "#ef535055"})), 0, {priceScaleId: "volume", priceFormat: {type: "volume"}});
@@ -164,6 +206,26 @@ const DeskChart = (() => {
         color: macd[i] >= signal[i] ? "#26a69a88" : "#ef535088"})), pane, {});
       line(shown, macd, "#2962ff", pane, {title: "MACD"});
       line(shown, signal, "#ff7043", pane);
+      pane += 1;
+    }
+    if (on("Stochastic")) {
+      const top = highest(shown, 14), bottom = lowest(shown, 14);
+      const k = closes.map((c, i) => (i < 13 || top[i] === bottom[i] ? null : 100 * (c - bottom[i]) / (top[i] - bottom[i])));
+      const d = k.map((v, i) => (i < 15 || k.slice(i - 2, i + 1).includes(null) ? null : mean(k.slice(i - 2, i + 1))));
+      const series = line(shown, k, "#2962ff", pane, {title: "%K"});
+      line(shown, d, "#ff7043", pane, {title: "%D"});
+      [80, 20].forEach((price) => series.createPriceLine({price, color: "#787b8666", lineWidth: 1, lineStyle: 2}));
+      pane += 1;
+    }
+    if (on("ATR")) {
+      line(shown, wilder(trueRange(shown), 14), "#f5b942", pane, {lastValueVisible: true, title: "ATR 14"});
+      pane += 1;
+    }
+    if (on("ADX")) {
+      const found = adx(shown, 14);
+      line(shown, found.strength, "#d1d4dc", pane, {title: "ADX"});
+      line(shown, found.plus, UP, pane, {title: "+DI"});
+      line(shown, found.minus, DOWN, pane, {title: "-DI"});
     }
     drawSaved();
     // The price keeps most of the room when studies add their own panels below it.

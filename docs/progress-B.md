@@ -542,3 +542,5 @@ The made-up full day gave the same results as before.
 - Done: tried switching between a Nifty fund and a gold fund on a 200-day line (`tools/try_switch.py`): failed from 2024 on (`docs/nifty-gold-switch.md`).
 - Written down, not yet tested: buying after a big jump in results season (`docs/results-day-idea.md`). Past results dates cannot be collected by program.
 - Done: tested the results-season stand-in (`tools/try_results_jump.py`): failed. Delivery trades at our order sizes cost about 2%.
+- Done: an Analytics page at http://127.0.0.1:8503/analytics (`tools/analytics.py`): today heat map, screener, one-share panel with a comparison chart, correlations and basket risk. Current figures need `tools/analytics.py download` (not run yet).
+- Done: rotation graph, risk numbers, swing ranges and risk parts on the Analytics page, and Donchian, Supertrend, Stochastic, ATR and ADX on the desk chart. Ideas from the open-source OpenBB project; our own code, nothing installed.

@@ -68,3 +68,5 @@ Only Half B writes here. Newest first.
 - Tried a Nifty fund / gold fund switch on past prices: failed (`docs/nifty-gold-switch.md`).
 - New idea written down before testing: a jump in results season (`docs/results-day-idea.md`). Not same-day, so it needs both of us.
 - Results-season jump tested: failed. At our order sizes a trade held overnight costs about 2%.
+- An Analytics page on the desk service (`tools/analytics.py`). No change to `src/` or `config/`.
+- Downloaded two years of daily prices (`data/daily-recent.db`, not in git) and added rotation, risk and indicator views to the desk.

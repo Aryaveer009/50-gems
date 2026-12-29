@@ -2,7 +2,7 @@
 
     .venv/bin/python tools/web_api.py          (then the page reads http://127.0.0.1:8503)
 
-The live desk page is at http://127.0.0.1:8503/desk (tools/desk.py).
+The live desk page is at http://127.0.0.1:8503/desk (tools/desk.py), and /analytics (tools/analytics.py).
 
 Only this computer can reach it, and only a page served from this computer may read its answers, because
 the prices and headlines are for your own use. It places no order. The one thing it can change is the
@@ -29,6 +29,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tools"))
 
 import agent_team  # noqa: E402
+import analytics  # noqa: E402
 import desk  # noqa: E402
 import live_quotes  # noqa: E402
 import gov_news  # noqa: E402
@@ -299,17 +300,42 @@ def agent_page(folder: Path, query: dict, now: datetime) -> dict:
     return body
 
 
+_analytics_kept: dict[Path, tuple[tuple, dict]] = {}
+
+
+def analytics_page(folder: Path, query: dict, now: datetime) -> dict:
+    """Worked out again only when a price file changes."""
+    found = analytics.source(folder)
+    changed = tuple((str(p), p.stat().st_mtime_ns) for p in (found, folder / "funds-daily.db", folder / "watch.txt")
+                    if p and p.exists())
+    kept = _analytics_kept.get(folder)
+    if not kept or kept[0] != changed:
+        kept = _analytics_kept[folder] = (changed, analytics.snapshot(folder))
+    return kept[1]
+
+
+def company_page(folder: Path, query: dict, now: datetime) -> dict:
+    share = query.get("symbol", "")
+    body = analytics.company(folder, share, now) if re.fullmatch(r"[A-Z0-9&-]{1,20}", share) else None
+    if body is None:
+        raise NotFound("no prices for that share")
+    return body
+
+
 # The page's own files. Nothing else on disk can be asked for.
 FILES = {
     "/desk": (ROOT / "tools" / "desk.html", "text/html; charset=utf-8"),
     "/desk.js": (ROOT / "tools" / "desk.js", "text/javascript; charset=utf-8"),
     "/desk_chart.js": (ROOT / "tools" / "desk_chart.js", "text/javascript; charset=utf-8"),
+    "/analytics": (ROOT / "tools" / "analytics.html", "text/html; charset=utf-8"),
+    "/analytics.js": (ROOT / "tools" / "analytics.js", "text/javascript; charset=utf-8"),
     "/chart.js": (ROOT / "src" / "gems" / "vendor" / "lightweight_charts" /
                   "lightweight-charts.standalone.production.js", "text/javascript; charset=utf-8"),
 }
 PAGE_RULES = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'"
 
 PAGES: dict[str, Callable] = {
+    "/api/analytics": analytics_page, "/api/company": company_page,
     "/api/desk": desk_state, "/api/history": history, "/api/agent": agent_page,
     "/api/overview": overview, "/api/days": days, "/api/agents": agents, "/api/bars": bars,
     "/api/news": news, "/api/practice": practice, "/api/algorithms": algorithms, "/api/stop": stop_state,
