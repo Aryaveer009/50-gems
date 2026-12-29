@@ -6,6 +6,9 @@ Only Half B writes here. Newest first.
 - **Please read:** 21 ideas tried once on past prices (`docs/idea-batch.md`). All 17 trading ideas lost money after costs. Only holding made money. No change to `src/` or `config/`.
 - The two slower ideas in `docs/multi-day-ideas.md` were among them and failed.
 - A second batch of 8 steadiness rules (`docs/steady-batch.md`): one passed, and it earns less than just holding.
+- A research write-up with quant checks (`docs/research-report.md`): no holding rule can be told apart from the market and luck.
+- A control room tab on the dashboard (`tools/control_room.py`). Practice trading is now on, on Half B's computer.
+- A live desk page with a chart and the agents (`tools/desk.py`, served by `tools/web_api.py`). No change to `src/` or `config/`.
 - Half B also ran `strong_first_hour` on 2022 and 2023, separately from Half A, and got the same result as pull request 57: failed.
 
 ## 28 December 2026
