@@ -535,5 +535,8 @@ The made-up full day gave the same results as before.
 - Done: a control room tab on the dashboard and a brief with no prices (`tools/control_room.py`); quant checks (`tools/quant_checks.py`) and a write-up (`docs/research-report.md`). The checks show no holding rule can be told apart from the market and luck.
 - Done: the 09:00 job now practice-trades while it collects (paper only).
 - Done: a live desk at http://127.0.0.1:8503/desk (`tools/web_api.py`): chart with timeframes, studies and drawing, live prices (read-only), the agents with a page each, what they tell each other, and a supervisor. A job fetches news every 15 minutes while the Mac is awake.
+- Done: tested picking recent winners each month (`tools/try_picking.py`): does not work well enough to use (`docs/pick-recent-winners.md`).
 - Next: Half A to say whether a holding rule is worth taking further.
 - Blocked: not agreed; the plan allows same-day practice only.
+- Done: checked the idea tester on fake prices with a known answer, and for looking ahead (`tools/check_tester.py`). Passed, so the losing results stand.
+- Done: tried switching between a Nifty fund and a gold fund on a 200-day line (`tools/try_switch.py`): failed from 2024 on (`docs/nifty-gold-switch.md`).

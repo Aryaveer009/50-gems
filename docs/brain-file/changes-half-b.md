@@ -63,3 +63,6 @@ Only Half B writes here. Newest first.
 - One command for a collection day, a setup check, alerts and holidays; the collector now waits 15 seconds before closing a bar; seven bugs fixed (pull request 24). Merge 22, 23, 24 in that order.
 - `requirements.txt` gains `protobuf` and `websockets` (pull request 22). Please agree.
 - Proposal on the AI agents with five questions (pull request 25). Please answer.
+- Tested picking the recent winners each month: not good enough to use (`docs/pick-recent-winners.md`).
+- Checked the idea tester itself (`tools/check_tester.py`): no fault found.
+- Tried a Nifty fund / gold fund switch on past prices: failed (`docs/nifty-gold-switch.md`).
