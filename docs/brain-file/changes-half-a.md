@@ -5,6 +5,9 @@ Only Half A writes here. Newest first. One short entry for each piece of work:
     ## Date
     - What changed, the pull request, and anything Half B needs to do.
 
+## 31 December 2026
+- **Please approve:** we stop collecting clean days, and Gate 1 in `docs/plan.md` no longer asks for 10 of them. `src/` is unchanged, so the collection report and the screen still show "of 10". Your 09:00 job is yours to keep or turn off.
+
 ## 29 December 2026
 - **Please read:** tried your `strong_first_hour` on 2022 and 2023: it failed (-0.22 R over 1155 trades, no better than random buying). The pass checks were written before the run, and the random comparison used the same stop distance as each real trade, which is stricter than your note. Result in `docs/strong-hour.md`. Trial tool: `tools/try_strong_hour.py`.
 

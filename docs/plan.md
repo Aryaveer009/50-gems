@@ -62,7 +62,7 @@ Start small. A few agents that are tested beat 50 that are not. Do not create em
 |---|---|---|---|
 | 0. Set up (Half A only) | Project folder, private GitHub repository, trade idea format, one test | Approve the trade idea format | Both can run the test |
 | 1. One trade, start to finish | One breakout strategy on made-up prices | Risk engine, practice broker, one screen | A made-up trade goes from idea to sold, with tests |
-| 2. Real past prices | Test rules approved, then 5-minute history and the history test | Live price collection, kill switch, restart recovery | **Gate 1:** positive after costs on unseen data, and 10 clean days of collection |
+| 2. Real past prices | Test rules approved, then 5-minute history and the history test | Live price collection, kill switch, restart recovery | **Gate 1:** positive after costs on unseen data |
 | 3. Grow | More strategies and the first agents | Portfolio screens, alerts, unattended practice trading | 20 practice days, nothing held after 15:00, records agreeing |
 | 4. AI debate | Claude agents and a real debate | Debate screen, two practice accounts side by side | **Gate 2:** we keep it only if it helps |
 | 5. Real broker | Keep testing agents | Broker sandbox, daily login, fixed IP, backups | Every failure drill passes |

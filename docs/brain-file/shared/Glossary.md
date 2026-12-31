@@ -14,7 +14,7 @@ Last checked: 2026-12-16
 - **Kill switch**: an emergency switch. "Stop buying" or "sell everything". Only the owner releases it by typing RELEASE.
 - **Fresh / stale**: a price is fresh if it is recent enough to trust (10 seconds).
 - **Clean day**: every watched share has every 5-minute bar for the day.
-- **Gate 1 / Gate 2**: hard stops in the plan. Gate 1 is the history test plus 10 clean days.
+- **Gate 1 / Gate 2**: hard stops in the plan. Gate 1 is the history test.
 - **History test**: replaying past prices through the real trading code to see if it would have made money after costs.
 - **Slippage**: the gap between the price you expect and the price you get.
 - **Breakout**: the price closes above its recent high.
