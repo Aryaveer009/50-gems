@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tools"))
 
 import agent_team  # noqa: E402
+import control_room  # noqa: E402
 import gov_news  # noqa: E402
 import practice_day  # noqa: E402
 import results  # noqa: E402
@@ -63,6 +64,36 @@ def agents_tab(folder: Path) -> None:
         share = st.selectbox("All ten agents on", sorted(world.shares))
         for name, notes in agent_team.agent_lines(share, world, judged, sectors, limits, "this page saves nothing"):
             st.markdown(f"**{name}**  \n" + "  \n".join(notes))
+
+
+@st.fragment(run_every=60)
+def control_tab(folder: Path) -> None:
+    """Everything at once, refreshed each minute. No prices and no headline text."""
+    now = datetime.now(INDIA)
+    st.caption(f"Refreshes each minute. Last: {now:%H:%M} India time.")
+    for title, lines in (("Collection", control_room.collection(folder, now)),
+                         ("News", control_room.news(folder, now)),
+                         ("Practice trading", control_room.practice(folder))):
+        st.markdown(f"**{title}**  \n" + "  \n".join(lines))
+    when, cards, table = control_room.team(folder, now)
+    st.subheader("The ten agents")
+    st.caption(when)
+    for start in range(0, len(cards), 2):
+        for column, card in zip(st.columns(2), cards[start:start + 2]):
+            with column.container(border=True):
+                st.markdown(f"**{card['agent']}**: {card['job']}")
+                st.write(card["now"])
+    if table:
+        st.subheader("Decision on each share")
+        st.dataframe(table, hide_index=True)
+    trades = control_room.practice_trades(folder)
+    st.subheader("Practice trades (execution)")
+    if trades:
+        st.dataframe(trades, hide_index=True)
+    else:
+        st.info("No practice trades yet.")
+    st.subheader("Research: every strategy written down")
+    st.dataframe(control_room.research(), hide_index=True)
 
 
 def news_tab(folder: Path) -> None:
@@ -129,7 +160,10 @@ def page() -> None:
     st.warning("Practice only, not advice. No strategy has passed a test.")
     folder = data_folder()
     emergency_stop(folder)
-    agents, news, practice, algorithms = st.tabs(["Agents", "News", "Practice trading", "Algorithm results"])
+    control, agents, news, practice, algorithms = st.tabs(
+        ["Control room", "Agents", "News", "Practice trading", "Algorithm results"])
+    with control:
+        control_tab(folder)
     with agents:
         agents_tab(folder)
     with news:
