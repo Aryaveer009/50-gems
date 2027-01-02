@@ -10,11 +10,9 @@ Last checked: 2026-12-16
 **To agree**
 - May each of us merge our own brain-file-only pull requests without waiting for approval? Today the rule is that the other person approves.
 - May we fill a gap left by a dropped connection from Upstox's own candles? It changes what "clean" means.
-- Should a day with wrong prices (not just missing bars) stop counting as clean?
 - The five questions on agents (pull request 25).
 - `requirements.txt` gains `protobuf` and `websockets` (pull request 22).
 - How much difference between our bars and Upstox's is acceptable (after real numbers).
-- Whether the 10 clean days must be in a row.
 - Sending a stop or sell when it cannot be saved first (needs checking with a real broker). A real broker's order book must show our order ids.
 - What releasing the kill switch does after an 8% drop (the high point is not reset).
 - The 10-second stale price limit.

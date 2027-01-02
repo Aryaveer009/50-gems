@@ -43,3 +43,8 @@
   (docs/history-test-result.md).
 - Next: agree with Half B what idea to try next. It is judged only on market days after today.
 - Blocked: Gate 1 is not passed, so stage 4 and real money do not start.
+
+## 31 December 2026
+- Done: stopped collecting clean days (agreed with Half B) and took the 10-day rule out of Gate 1.
+- Next: agree with Half B what to try next.
+- Blocked: Gate 1 is not passed, so stage 4 and real money do not start.
