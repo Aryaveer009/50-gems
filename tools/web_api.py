@@ -2,6 +2,8 @@
 
     .venv/bin/python tools/web_api.py          (then the page reads http://127.0.0.1:8503)
 
+The live desk page is at http://127.0.0.1:8503/desk (tools/desk.py), and /analytics (tools/analytics.py).
+
 Only this computer can reach it, and only a page served from this computer may read its answers, because
 the prices and headlines are for your own use. It places no order. The one thing it can change is the
 emergency stop, which it can turn on but never off.
@@ -13,6 +15,7 @@ know the holidays, so it also wants some prices saved today once the market shou
 import json
 import re
 import sys
+import threading
 from collections.abc import Callable
 from contextlib import closing
 from datetime import date, datetime, time, timedelta
@@ -26,6 +29,9 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tools"))
 
 import agent_team  # noqa: E402
+import analytics  # noqa: E402
+import desk  # noqa: E402
+import live_quotes  # noqa: E402
 import gov_news  # noqa: E402
 import practice_day  # noqa: E402
 import results  # noqa: E402
@@ -266,7 +272,71 @@ def stop_state(folder: Path, query: dict, now: datetime) -> dict:
     return {"state": KillSwitch(folder / "kill_switch.txt").state()}
 
 
+DESK_SECONDS = 15  # the page asks every 5 seconds; the answer is worked out at most this often
+_desk_kept: dict[Path, tuple[float, dict]] = {}
+
+
+def desk_state(folder: Path, query: dict, now: datetime) -> dict:
+    kept = _desk_kept.get(folder)
+    if kept and 0 <= now.timestamp() - kept[0] < DESK_SECONDS:
+        return kept[1]
+    body = desk.snapshot(folder, now)
+    _desk_kept[folder] = (now.timestamp(), body)
+    return body
+
+
+def history(folder: Path, query: dict, now: datetime) -> dict:
+    body = desk.history(folder, query.get("symbol", ""))
+    if body is None:
+        raise NotFound("no prices for that share")
+    return body
+
+
+def agent_page(folder: Path, query: dict, now: datetime) -> dict:
+    number = query.get("number", "")
+    body = desk.agent_page(folder, now, int(number)) if re.fullmatch(r"\d{1,2}", number) else None
+    if body is None:
+        raise NotFound("there is no such agent")
+    return body
+
+
+_analytics_kept: dict[Path, tuple[tuple, dict]] = {}
+
+
+def analytics_page(folder: Path, query: dict, now: datetime) -> dict:
+    """Worked out again only when a price file changes."""
+    found = analytics.source(folder)
+    changed = tuple((str(p), p.stat().st_mtime_ns) for p in (found, folder / "funds-daily.db", folder / "watch.txt")
+                    if p and p.exists())
+    kept = _analytics_kept.get(folder)
+    if not kept or kept[0] != changed:
+        kept = _analytics_kept[folder] = (changed, analytics.snapshot(folder))
+    return kept[1]
+
+
+def company_page(folder: Path, query: dict, now: datetime) -> dict:
+    share = query.get("symbol", "")
+    body = analytics.company(folder, share, now) if re.fullmatch(r"[A-Z0-9&-]{1,20}", share) else None
+    if body is None:
+        raise NotFound("no prices for that share")
+    return body
+
+
+# The page's own files. Nothing else on disk can be asked for.
+FILES = {
+    "/desk": (ROOT / "tools" / "desk.html", "text/html; charset=utf-8"),
+    "/desk.js": (ROOT / "tools" / "desk.js", "text/javascript; charset=utf-8"),
+    "/desk_chart.js": (ROOT / "tools" / "desk_chart.js", "text/javascript; charset=utf-8"),
+    "/analytics": (ROOT / "tools" / "analytics.html", "text/html; charset=utf-8"),
+    "/analytics.js": (ROOT / "tools" / "analytics.js", "text/javascript; charset=utf-8"),
+    "/chart.js": (ROOT / "src" / "gems" / "vendor" / "lightweight_charts" /
+                  "lightweight-charts.standalone.production.js", "text/javascript; charset=utf-8"),
+}
+PAGE_RULES = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'"
+
 PAGES: dict[str, Callable] = {
+    "/api/analytics": analytics_page, "/api/company": company_page,
+    "/api/desk": desk_state, "/api/history": history, "/api/agent": agent_page,
     "/api/overview": overview, "/api/days": days, "/api/agents": agents, "/api/bars": bars,
     "/api/news": news, "/api/practice": practice, "/api/algorithms": algorithms, "/api/stop": stop_state,
 }
@@ -283,7 +353,11 @@ def answer(folder: Path, path: str, query: dict, now: datetime):
     raise NotFound("there is nothing at this address")
 
 
-def make_server(folder: Path, port: int = PORT, clock: Callable[[], datetime] = _clock) -> ThreadingHTTPServer:
+def make_server(folder: Path, port: int = PORT, clock: Callable[[], datetime] = _clock,
+                live: Callable[[datetime], dict] | None = None) -> ThreadingHTTPServer:
+    """`live` gives the newest prices. Without it the service stays off the internet."""
+    lock = threading.Lock()  # one question to Upstox at a time
+
     class Handler(BaseHTTPRequestHandler):
         def _allowed(self) -> bool:
             """Refuse anything that did not come to this computer by its own name, or from a page elsewhere."""
@@ -310,6 +384,17 @@ def make_server(folder: Path, port: int = PORT, clock: Callable[[], datetime] = 
             self.end_headers()
             self.wfile.write(data)
 
+        def _send_file(self, path: Path, kind: str) -> None:
+            data = path.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Security-Policy", PAGE_RULES)
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
         def do_OPTIONS(self) -> None:
             self._send(204 if self._allowed() else 403)
 
@@ -317,7 +402,14 @@ def make_server(folder: Path, port: int = PORT, clock: Callable[[], datetime] = 
             if not self._allowed():
                 return self._send(403, {"error": "only a page on this computer may ask"})
             parts = urlsplit(self.path)
+            if parts.path in FILES:
+                return self._send_file(*FILES[parts.path])
             query = {name: values[0] for name, values in parse_qs(parts.query).items()}
+            if parts.path == "/api/live":
+                if live is None:
+                    return self._send(200, {"quotes": {}, "marketOpen": False, "error": "live prices are off"})
+                with lock:
+                    return self._send(200, live(clock()))
             try:
                 body = answer(folder, parts.path, query, clock())
             except NotFound as error:
@@ -335,6 +427,7 @@ def make_server(folder: Path, port: int = PORT, clock: Callable[[], datetime] = 
             if urlsplit(self.path).path != "/api/stop":
                 return self._send(404, {"error": "there is nothing at this address"})
             switch = KillSwitch(folder / "kill_switch.txt")
+            _desk_kept.clear()  # the page must show the stop at once
             try:
                 switch.engage(sell_everything=True)
             except OSError:
@@ -349,7 +442,7 @@ def make_server(folder: Path, port: int = PORT, clock: Callable[[], datetime] = 
 
 def main() -> int:
     try:
-        server = make_server(data_folder())
+        server = make_server(data_folder(), live=live_quotes.LiveQuotes(data_folder()))
     except OSError:
         print(f"Port {PORT} is busy. Is the service already running?")
         return 1
